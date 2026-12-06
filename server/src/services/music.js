@@ -1,20 +1,25 @@
 import { cached, fetchJSON, normalize } from '../lib/cache.js';
 
 function score(candidateTitle, candidateArtist, title, artist) {
-  const ct = normalize(candidateTitle);
+  const ct = normalize(cleanTitle(candidateTitle));
   const ca = normalize(candidateArtist);
-  const t = normalize(title);
-  const firstArtist = normalize(artist.split(/,|&| ft\.? | feat\.? | x /i)[0]);
+  const t = normalize(cleanTitle(title));
   let s = 0;
   if (ct === t) s += 3;
   else if (ct.startsWith(t) || ct.includes(t)) s += 2;
-  if (firstArtist && ca.includes(firstArtist)) s += 2;
+  if (artists(artist).some((a) => a && ca.includes(a))) s += 2;
   return s;
 }
 
+// "Tere Bina (Coke Studio)" by "A, B & C" → search "Tere Bina A".
+const cleanTitle = (t) => t.replace(/\(.*?\)|\[.*?\]/g, '').trim();
+const splitArtists = (a) => a.replace(/\(.*?\)/g, '').split(/,|&| and | ft\.? | feat\.? | x /i).map((x) => x.trim()).filter(Boolean);
+const leadArtist = (a) => splitArtists(a)[0] ?? a;
+const artists = (a) => splitArtists(a).map(normalize);
+
 async function fromItunes(title, artist) {
   const url = new URL('https://itunes.apple.com/search');
-  url.searchParams.set('term', `${title} ${artist}`);
+  url.searchParams.set('term', `${cleanTitle(title)} ${leadArtist(artist)}`);
   url.searchParams.set('entity', 'song');
   url.searchParams.set('limit', '8');
   url.searchParams.set('country', process.env.ITUNES_COUNTRY || 'US');
@@ -35,7 +40,7 @@ async function fromItunes(title, artist) {
 
 async function fromDeezer(title, artist) {
   const url = new URL('https://api.deezer.com/search');
-  url.searchParams.set('q', `artist:"${artist.split(',')[0]}" track:"${title}"`);
+  url.searchParams.set('q', `${cleanTitle(title)} ${leadArtist(artist)}`);
   url.searchParams.set('limit', '5');
   const data = await fetchJSON(url);
   const best = (data.data ?? [])

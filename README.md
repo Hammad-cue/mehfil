@@ -16,7 +16,7 @@ No account needed. Saved films, songs and your mood history stay on your device.
 | --- | --- |
 | Client | React 19, Vite, React Router, lucide-react |
 | Server | Node, Express |
-| AI picks | Groq (Llama 4 Scout by default) |
+| AI picks | Groq (gpt-oss-120b by default) |
 | Film data | TMDB: posters, cast, trailers, where to watch in Pakistan |
 | Music data | iTunes Search API (artwork + 30s previews), Deezer as fallback |
 
