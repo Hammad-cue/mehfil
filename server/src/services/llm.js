@@ -3,11 +3,11 @@ import Groq from 'groq-sdk';
 let client = null;
 
 export function llmEnabled() {
-  return Boolean(process.env.GROQ_API_KEY);
+  return Boolean(process.env.GROQ_API_KEY?.trim());
 }
 
 function getClient() {
-  if (!client) client = new Groq({ apiKey: process.env.GROQ_API_KEY, timeout: 20_000, maxRetries: 1 });
+  if (!client) client = new Groq({ apiKey: process.env.GROQ_API_KEY.trim(), timeout: 20_000, maxRetries: 1 });
   return client;
 }
 

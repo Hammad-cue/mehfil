@@ -42,6 +42,14 @@ npm run dev
 
 Song previews need no key.
 
+### Troubleshooting
+
+When the server starts it prints which `.env` file it loaded, and whether AI picks and TMDB are on.
+
+- **"No .env file found"**: the file must be named exactly `.env`, in `server/` (a `.env` in the project root also works). On Windows, Notepad often saves it as `.env.txt`. The server will tell you if it sees one. Rename it in a terminal with `ren server\.env.txt .env`.
+- **Keys loaded but still no posters or AI picks**: check the key is correct and has no extra characters. The server logs `[llm]` or `[tmdb]` lines when a request fails.
+- **"Terminate batch job (Y/N)?" after Ctrl+C** is normal on Windows. Press `Y`.
+
 ### Production
 
 ```bash

@@ -4,15 +4,16 @@ const API = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
 
 export function tmdbEnabled() {
-  return Boolean(process.env.TMDB_API_KEY || process.env.TMDB_READ_TOKEN);
+  return Boolean(process.env.TMDB_API_KEY?.trim() || process.env.TMDB_READ_TOKEN?.trim());
 }
 
 function tmdbGet(path, params = {}) {
   const url = new URL(API + path);
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') url.searchParams.set(k, v);
   const headers = { accept: 'application/json' };
-  if (process.env.TMDB_READ_TOKEN) headers.Authorization = `Bearer ${process.env.TMDB_READ_TOKEN}`;
-  else url.searchParams.set('api_key', process.env.TMDB_API_KEY);
+  const token = process.env.TMDB_READ_TOKEN?.trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  else url.searchParams.set('api_key', process.env.TMDB_API_KEY.trim());
   return fetchJSON(url, { headers });
 }
 

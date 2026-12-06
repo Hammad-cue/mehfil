@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import { envHelp } from './env.js';
 import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
@@ -38,6 +38,7 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`Mehfil API on http://localhost:${PORT}`);
+  for (const line of envHelp()) console.log(line);
   console.log(`  AI picks: ${llmEnabled() ? 'on (Groq)' : 'off, using curated picks'}`);
   console.log(`  TMDB:     ${tmdbEnabled() ? 'on' : 'off, no posters or where-to-watch'}`);
 });
