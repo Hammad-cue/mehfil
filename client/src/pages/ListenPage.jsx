@@ -4,7 +4,9 @@ import { ArrowRight, RefreshCw, Route } from 'lucide-react';
 import TopBar from '../components/TopBar.jsx';
 import Segmented from '../components/Segmented.jsx';
 import SongRow from '../components/SongRow.jsx';
-import { ErrorBox, SongSkeleton, CuratedNote } from '../components/Status.jsx';
+import { ErrorBox, SongSkeleton, CuratedNote, LoadingLine } from '../components/Status.jsx';
+import ExportPlaylist from '../components/ExportPlaylist.jsx';
+import ShareButton from '../components/ShareButton.jsx';
 import { useMood } from '../context/MoodContext.jsx';
 import { useRecommendation } from '../lib/api.js';
 import { load, save, rememberSeen } from '../lib/storage.js';
@@ -69,7 +71,13 @@ export default function ListenPage() {
       </Link>
 
       <div className="list-head">
-        <span className="meta">{loading ? 'Finding songs…' : `${songs.length} songs · ${minutes} min`}</span>
+        <span className="meta">
+          {loading ? (
+            <LoadingLine lines={['Finding songs…', 'Checking each song is real…', 'Fetching previews…']} />
+          ) : (
+            `${songs.length} songs · ${minutes} min`
+          )}
+        </span>
         <button type="button" className="text-btn" onClick={() => refresh({ exclude: load('seenSongs', []).slice(0, 40) })} disabled={loading}>
           <RefreshCw size={13} aria-hidden="true" /> New mix
         </button>
@@ -79,6 +87,12 @@ export default function ListenPage() {
       {loading && <SongSkeleton />}
       {!loading && !error && (
         <>
+          {songs.length > 0 && (
+            <div className="export-row">
+              <ExportPlaylist songs={songs} title={data?.title || mood.listenTitle.join(' ')} />
+              <ShareButton songs={songs} playlistTitle={data?.title || mood.listenTitle.join(' ')} className="pill-btn" />
+            </div>
+          )}
           <ul className="song-list">
             {songs.map((s) => (
               <SongRow key={s.id} song={s} list={songs} />

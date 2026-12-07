@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { tasteForRequest } from './taste.js';
+import { occasionFor } from './insights.js';
 
 const memory = new Map();
 
-async function post(path, body, signal) {
+export async function post(path, body, signal) {
   let res;
   try {
     res = await fetch(`/api${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      // Taste and the moment ride along with every request but stay out of the cache key.
+      body: JSON.stringify({ ...tasteForRequest(), hour: new Date().getHours(), occasion: occasionFor(), ...body }),
       signal,
     });
   } catch (err) {

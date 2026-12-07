@@ -1,4 +1,15 @@
+import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+
+/** Loading text that moves on every few seconds, so a long wait shows what's happening. */
+export function LoadingLine({ lines }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => Math.min(x + 1, lines.length - 1)), 3500);
+    return () => clearInterval(t);
+  }, [lines.length]);
+  return <span aria-live="polite">{lines[i]}</span>;
+}
 
 export function ErrorBox({ message, onRetry }) {
   return (

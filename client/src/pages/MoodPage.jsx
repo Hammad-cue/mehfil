@@ -1,11 +1,18 @@
-import { Link } from 'react-router-dom';
-import { Film, Music } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Film, Moon, Music } from 'lucide-react';
 import MoodPad from '../components/MoodPad.jsx';
 import { useMood } from '../context/MoodContext.jsx';
 import { MOODS } from '../theme/moods.js';
 
 export default function MoodPage() {
-  const { mood, setMood, text, setText, commitMood } = useMood();
+  const { mood, setMood, text, setText, commitMood, note } = useMood();
+  const navigate = useNavigate();
+
+  const goTonight = (e) => {
+    e.preventDefault();
+    commitMood();
+    navigate('/tonight');
+  };
 
   return (
     <main className="page page-mood">
@@ -26,8 +33,15 @@ export default function MoodPage() {
           Now feeling
           <br />
           <strong>{mood.label}</strong>
+          {text.trim() && <> + your words</>}
         </span>
       </div>
+
+      {note && (
+        <p className="moment-note">
+          <Moon size={14} aria-hidden="true" /> {note}
+        </p>
+      )}
 
       <MoodPad />
 
@@ -45,7 +59,7 @@ export default function MoodPage() {
         ))}
       </div>
 
-      <div className="field">
+      <form className="field" onSubmit={goTonight}>
         <label htmlFor="vibe" className="meta">
           Or say it in your words
         </label>
@@ -58,24 +72,28 @@ export default function MoodPage() {
           onChange={(e) => setText(e.target.value)}
           placeholder="rainy evening, chai, missing someone…"
           autoComplete="off"
+          enterKeyHint="go"
         />
-      </div>
+      </form>
 
-      <div className="go-grid">
-        <Link to="/watch" className="go-card surface" onClick={commitMood}>
-          <Film size={26} strokeWidth={1.8} aria-hidden="true" />
-          <div>
-            <div className="display display-sm">Watch</div>
-            <div className="small">Film, drama or series</div>
-          </div>
+      <div className="go-stack">
+        <Link to="/tonight" className="big-btn tonight-btn" onClick={commitMood}>
+          <span>
+            Tonight's mehfil
+            <span className="tonight-sub">A film and a playlist</span>
+          </span>
+          <ArrowRight size={22} aria-hidden="true" />
         </Link>
-        <Link to="/listen" className="go-card surface" onClick={commitMood}>
-          <Music size={26} strokeWidth={1.8} aria-hidden="true" />
-          <div>
-            <div className="display display-sm">Listen</div>
-            <div className="small">A playlist for this mood</div>
-          </div>
-        </Link>
+        <div className="go-grid">
+          <Link to="/watch" className="go-card surface" onClick={commitMood}>
+            <Film size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span className="display display-sm">Watch</span>
+          </Link>
+          <Link to="/listen" className="go-card surface" onClick={commitMood}>
+            <Music size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span className="display display-sm">Listen</span>
+          </Link>
+        </div>
       </div>
     </main>
   );

@@ -1,8 +1,8 @@
-import { Pause, Play, X } from 'lucide-react';
+import { Pause, Play, SkipForward, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext.jsx';
 
 export default function NowPlayingBar() {
-  const { track, playing, progress, error, toggle, stop } = usePlayer();
+  const { track, playing, progress, error, toggle, next, stop } = usePlayer();
   if (!track) return null;
   return (
     <div className="now-playing" role="region" aria-label="Now playing">
@@ -16,6 +16,9 @@ export default function NowPlayingBar() {
       </a>
       <button type="button" className="icon-btn ghost" aria-label={playing ? 'Pause' : 'Play'} onClick={() => toggle()}>
         {playing ? <Pause size={18} fill="currentColor" aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
+      </button>
+      <button type="button" className="icon-btn ghost" aria-label="Next song" onClick={next}>
+        <SkipForward size={18} fill="currentColor" aria-hidden="true" />
       </button>
       <button type="button" className="icon-btn ghost" aria-label="Close player" onClick={stop}>
         <X size={18} aria-hidden="true" />

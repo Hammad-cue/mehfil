@@ -8,6 +8,7 @@ import WatchPage from './pages/WatchPage.jsx';
 import ListenPage from './pages/ListenPage.jsx';
 import JourneyPage from './pages/JourneyPage.jsx';
 import YouPage from './pages/YouPage.jsx';
+import TonightPage from './pages/TonightPage.jsx';
 import { MoodProvider } from './context/MoodContext.jsx';
 import { PlayerProvider } from './context/PlayerContext.jsx';
 import { SavedProvider } from './context/SavedContext.jsx';
@@ -35,6 +36,7 @@ export default function App() {
                 <Route path="/listen" element={<ListenPage />} />
                 <Route path="/journey" element={<JourneyPage />} />
                 <Route path="/you" element={<YouPage />} />
+                <Route path="/tonight" element={<TonightPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </div>

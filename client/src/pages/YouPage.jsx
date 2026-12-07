@@ -1,9 +1,48 @@
-import { X } from 'lucide-react';
+import { Flame, X } from 'lucide-react';
 import ArchPoster from '../components/ArchPoster.jsx';
 import SongRow from '../components/SongRow.jsx';
 import { useMood } from '../context/MoodContext.jsx';
 import { useSaved } from '../context/SavedContext.jsx';
-import { MOODS } from '../theme/moods.js';
+import { MOODS, moodById } from '../theme/moods.js';
+import { streak, weekRecap } from '../lib/insights.js';
+
+function YourWeek({ history }) {
+  const run = streak(history);
+  const week = weekRecap(history);
+  return (
+    <section className="card surface" aria-labelledby="week-head">
+      <div className="card-head">
+        <h2 id="week-head" className="meta accent">
+          Your week
+        </h2>
+        {run.count > 0 && (
+          <span className="streak">
+            <Flame size={15} aria-hidden="true" /> {run.count}-day streak
+          </span>
+        )}
+      </div>
+      <p className="reason">
+        {week.total
+          ? <>
+              {week.total} {week.total === 1 ? 'check-in' : 'check-ins'} on {week.activeDays} of the last 7 days, mostly{' '}
+              <strong>{moodById(week.top).label.toLowerCase()}</strong>.
+            </>
+          : 'No check-ins this week yet. Pick a mood to start your streak.'}
+      </p>
+      <ol className="week-strip" aria-label="Moods by day">
+        {week.days.map((d) => (
+          <li key={d.key} aria-label={`${d.key}: ${d.moods.length ? d.moods.map((m) => moodById(m).label).join(', ') : 'no check-in'}`}>
+            <span className={`week-day${d.moods.length ? ' is-on' : ''}`} style={d.moods.length ? { background: moodById(d.moods[0]).accent } : undefined}>
+              {d.moods.length > 1 && <span className="week-more">+{d.moods.length - 1}</span>}
+            </span>
+            <span className="meta">{d.label}</span>
+          </li>
+        ))}
+      </ol>
+      {run.count > 0 && !run.checkedToday && <p className="small">Check in today to keep your streak going.</p>}
+    </section>
+  );
+}
 
 function VibeDNA({ history }) {
   const total = history.length;
@@ -59,6 +98,8 @@ export default function YouPage() {
         )}
         <VibeDNA history={history} />
       </section>
+
+      <YourWeek history={history} />
 
       <section aria-labelledby="saved-watch">
         <div className="list-head">

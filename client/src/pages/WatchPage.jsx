@@ -3,7 +3,10 @@ import { Heart, Play, RefreshCw, Star } from 'lucide-react';
 import TopBar from '../components/TopBar.jsx';
 import Segmented from '../components/Segmented.jsx';
 import ArchPoster from '../components/ArchPoster.jsx';
-import { ErrorBox, CuratedNote } from '../components/Status.jsx';
+import { ErrorBox, CuratedNote, LoadingLine } from '../components/Status.jsx';
+import RateButtons from '../components/RateButtons.jsx';
+import ShareButton from '../components/ShareButton.jsx';
+import { ratingOf } from '../lib/taste.js';
 import { useMood } from '../context/MoodContext.jsx';
 import { useSaved } from '../context/SavedContext.jsx';
 import { useRecommendation } from '../lib/api.js';
@@ -47,6 +50,12 @@ export default function WatchPage() {
     setRegions((prev) => (prev.includes(r) ? (prev.length > 1 ? prev.filter((x) => x !== r) : prev) : [...prev, r]));
 
   const another = () => refresh({ exclude: load('seenWatch', []) });
+  // After a thumbs down, show the next pick they haven't turned down, or fetch new ones.
+  const skipPick = () => {
+    const i = results.findIndex((r, j) => j !== selected && ratingOf(r.title) >= 0);
+    if (i >= 0) setSelected(i);
+    else another();
+  };
   const saved = pick && isSaved('watch', pick);
 
   return (
@@ -74,7 +83,11 @@ export default function WatchPage() {
       {loading && (
         <div className="hero-loading" aria-live="polite">
           <div className="arch arch-lg shimmer-arch" aria-hidden="true" />
-          <p className="meta center">Finding something for a {mood.label.toLowerCase()} mood…</p>
+          <p className="meta center">
+            <LoadingLine
+              lines={[`Finding something for a ${mood.label.toLowerCase()} mood…`, 'Checking each pick is real…', 'Fetching posters and trailers…']}
+            />
+          </p>
         </div>
       )}
 
@@ -154,6 +167,10 @@ export default function WatchPage() {
               >
                 <Heart size={18} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
+            </div>
+            <div className="feedback-row">
+              <RateButtons title={pick.title} onDown={skipPick} />
+              <ShareButton pick={pick} />
             </div>
           </section>
 
