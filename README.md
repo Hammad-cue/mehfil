@@ -57,6 +57,10 @@ npm run build   # builds client/dist
 npm start       # Express serves the API and the built client on PORT
 ```
 
+### Vercel
+
+Import the repo with the root directory left as the repo root. `vercel.json` builds the client into `client/dist` and runs the API as one function (`api/index.js`). Add `GROQ_API_KEY` and `TMDB_API_KEY` (or `TMDB_READ_TOKEN`) under Project Settings → Environment Variables, then redeploy. Without them the app serves its curated picks.
+
 ## API
 
 All endpoints take and return JSON.
