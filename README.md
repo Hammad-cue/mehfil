@@ -70,7 +70,12 @@ All endpoints take and return JSON.
 | `GET /api/health` | | Whether AI and TMDB are configured |
 | `POST /api/watch` | `mood`, `energy`, `valence`, `text`, `kind` (`film`/`drama`/`series`), `regions[]`, `exclude[]` | 4 titles, best first |
 | `POST /api/listen` | `mood`, `energy`, `valence`, `text`, `languages[]`, `exclude[]` | Up to 12 songs with previews and links |
-| `POST /api/journey` | `from`, `to`, `languages[]` | 6 songs in order, each with a step label |
+| `POST /api/journey` | `from`, `to`, `languages[]` | Up to 6 songs in order, each with a step label |
+| `POST /api/playlist` | `songs[]` of `{ title, artist }` | `youtube` and `youtubeMusic` links that play the whole list |
+
+Watch, listen and journey also take optional `hour` (0–23, the user's local time) and `occasion` (`ramzan`/`eid`). Watch and listen take `liked[]` and `disliked[]` (the user's ratings and saved items) to steer picks.
+
+The AI is asked for spare picks; the server keeps the ones it can verify on TMDB or iTunes/Deezer, so made-up titles are dropped.
 
 Moods: `romantic`, `heartbreak`, `hype`, `chill`, `nostalgic`. `energy` and `valence` are 0–1 values from the mood pad.
 
@@ -80,20 +85,19 @@ Each response includes `source`: `ai`, or `curated` when the AI key is missing o
 
 ```
 client/src
-  pages/        Mood, Watch, Listen, Journey, You
+  pages/        Mood, Tonight (film + playlist), Watch, Listen, Journey, You
   components/   mood pad, arch poster, song row, player bar, nav, jaali background
   context/      mood (theme + history), player (previews + queue), saved items
-  lib/          API hook with session cache, localStorage helpers
+  lib/          API hook, localStorage, ratings, streaks/occasions (insights), share card
   theme/        mood colours and options
 server/src
   routes/       /api endpoints
-  services/     Groq prompts, TMDB, iTunes/Deezer, curated fallback picks
+  services/     Groq prompts, TMDB, iTunes/Deezer, YouTube, curated fallback picks
   lib/          input validation, caching
 ```
 
 ## Roadmap
 
 - Accounts (MongoDB) to sync saved items and mood history across devices
-- Shareable story cards of your vibe
 - Watch-party mode: everyone adds their mood, Mehfil finds one pick for the group
-- Export playlists to Spotify
+- Export playlists to Spotify (needs a Spotify developer app and sign-in)

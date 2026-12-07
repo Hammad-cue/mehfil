@@ -43,6 +43,16 @@ async function search(title, year, type) {
   return pickBest(data.results, title, year, type);
 }
 
+const ENGLISH_HOMES = ['US', 'GB', 'CA', 'AU', 'IE', 'NZ'];
+
+/** Where a title is really from, by TMDB's countries and language. Null when TMDB doesn't say. */
+export function regionOf(countries = [], language = '') {
+  if (countries.includes('PK')) return 'Pakistani';
+  if (countries.includes('IN')) return ['hi', 'ur', 'pa'].includes(language) ? 'Bollywood' : 'World';
+  if (language === 'en' && countries.some((c) => ENGLISH_HOMES.includes(c))) return 'Hollywood';
+  return countries.length ? 'World' : null;
+}
+
 /** Look a title up on TMDB and return display details, or null. */
 export async function lookupTitle({ title, year, type }) {
   if (!tmdbEnabled() || !title) return null;
@@ -77,6 +87,10 @@ export async function lookupTitle({ title, year, type }) {
         providers,
         providersLink: prov?.link || null,
         tmdbUrl: `https://www.themoviedb.org/${mediaType}/${d.id}`,
+        region: regionOf(
+          d.origin_country?.length ? d.origin_country : (d.production_countries ?? []).map((c) => c.iso_3166_1),
+          d.original_language,
+        ),
       };
     } catch (err) {
       console.error(`[tmdb] lookup failed for "${title}":`, err.message);

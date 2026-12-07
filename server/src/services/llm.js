@@ -42,7 +42,8 @@ export async function askJSON(system, user, { temperature = 0.85 } = {}) {
         response_format: { type: 'json_object' },
         temperature,
         // gpt-oss defaults to high effort (~20s). Medium takes ~3-6s; low takes ~1s but invents about half the songs.
-        ...(model.startsWith('openai/gpt-oss') && { reasoning_effort: 'medium' }),
+        // The 20b backup only returns valid JSON at low effort.
+        ...(model.startsWith('openai/gpt-oss') && { reasoning_effort: model.endsWith('20b') ? 'low' : 'medium' }),
       });
       if (workingModel !== model) {
         workingModel = model;
@@ -53,6 +54,11 @@ export async function askJSON(system, user, { temperature = 0.85 } = {}) {
       if (isModelGone(err)) {
         console.warn(`[llm] model "${model}" is not available, trying the next one`);
         if (workingModel === model) workingModel = null;
+        continue;
+      }
+      // Each model has its own per-minute quota, so a busy one can hand over to the next.
+      if (err?.status === 429) {
+        console.warn(`[llm] "${model}" is rate limited, trying the next one`);
         continue;
       }
       console.error('[llm] request failed:', err.message);

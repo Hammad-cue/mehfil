@@ -20,6 +20,14 @@ function cleanExclude(value) {
   return value.filter((v) => typeof v === 'string').map((v) => cleanText(v, 80)).filter(Boolean).slice(0, 40);
 }
 
+const OCCASIONS = ['ramzan', 'eid'];
+
+/** When and what's going on for the user: local hour and a festival, if any. */
+function context(body) {
+  const hour = Number.isInteger(body.hour) && body.hour >= 0 && body.hour <= 23 ? body.hour : undefined;
+  return { hour, occasion: OCCASIONS.includes(body.occasion) ? body.occasion : undefined };
+}
+
 function mood(id, field = 'mood') {
   if (!MOOD_IDS.includes(id)) throw new BadRequest(`${field} must be one of: ${MOOD_IDS.join(', ')}`);
   return id;
@@ -32,6 +40,9 @@ export function parseMoodInput(body = {}) {
     valence: clamp01(body.valence),
     text: cleanText(body.text),
     exclude: cleanExclude(body.exclude),
+    liked: cleanExclude(body.liked).slice(0, 12),
+    disliked: cleanExclude(body.disliked).slice(0, 12),
+    ...context(body),
   };
 }
 
@@ -48,5 +59,15 @@ export function parseJourney(body = {}) {
   const from = mood(body.from, 'from');
   const to = mood(body.to, 'to');
   if (from === to) throw new BadRequest('from and to must be different moods');
-  return { from, to, languages: pickList(body.languages, LANGUAGES, LANGUAGES) };
+  return { from, to, languages: pickList(body.languages, LANGUAGES, LANGUAGES), ...context(body) };
+}
+
+export function parsePlaylist(body = {}) {
+  if (!Array.isArray(body.songs) || !body.songs.length) throw new BadRequest('songs must be a non-empty list');
+  const songs = body.songs
+    .slice(0, 30)
+    .map((s) => ({ title: cleanText(s?.title, 120), artist: cleanText(s?.artist, 120) }))
+    .filter((s) => s.title);
+  if (!songs.length) throw new BadRequest('songs need a title');
+  return { songs };
 }

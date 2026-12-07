@@ -54,6 +54,7 @@ async function fromDeezer(title, artist) {
     album: best.album?.title || null,
     durationMs: best.duration ? best.duration * 1000 : null,
     deezerUrl: best.link || null,
+    expires: true,
   };
 }
 
@@ -73,6 +74,7 @@ export async function lookupSong({ title, artist }) {
       }
     }
     return null;
-  });
+    // Deezer preview links stop working after ~15 minutes, so don't keep them longer.
+  }, (hit) => (hit.expires ? 10 * 60 : 0));
   return { ...links, ...(found ?? {}) };
 }
