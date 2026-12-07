@@ -40,7 +40,7 @@ export default function ListenPage() {
         <span className="meta">
           Your playlist
           <br />
-          <span className="accent">{mood.label}</span>
+          <span className="accent">{data?.title ? 'In your words' : mood.label}</span>
         </span>
         <span className="meta right">
           Pakistani, Bollywood
@@ -50,9 +50,13 @@ export default function ListenPage() {
       </div>
 
       <h1 className="display display-xl">
-        {mood.listenTitle[0]}
-        <br />
-        {mood.listenTitle[1]}
+        {data?.title || (
+          <>
+            {mood.listenTitle[0]}
+            <br />
+            {mood.listenTitle[1]}
+          </>
+        )}
       </h1>
 
       <Link to="/journey" className="journey-card surface">

@@ -78,13 +78,16 @@ router.post('/listen', async (req, res, next) => {
   try {
     const input = parseListen(req.body);
     const { system, user } = listenPrompt(input);
-    let songs = cleanSongs(await askJSON(system, user), input.languages);
+    const raw = await askJSON(system, user);
+    let songs = cleanSongs(raw, input.languages);
     let source = 'ai';
+    let title = input.text ? str(raw?.title).slice(0, 40) || null : null;
     if (songs.length < 4) {
       songs = curatedSongs(input);
       source = 'curated';
+      title = null;
     }
-    res.json({ source, songs: await enrichSongs(songs) });
+    res.json({ source, title, songs: await enrichSongs(songs) });
   } catch (err) {
     next(err);
   }
