@@ -15,8 +15,13 @@ export function describeContext({ hour, occasion }) {
 }
 
 /** What the user rated before, so picks learn their taste. */
-function describeTaste({ liked = [], disliked = [] }) {
+function describeTaste({ liked = [], disliked = [], watched = [], profile = {} }) {
   const lines = [];
+  const p = Object.entries({ regions: 'Regions', genres: 'Genres', decades: 'Eras', people: 'Actors', artists: 'Singers' })
+    .filter(([k]) => profile[k]?.length)
+    .map(([k, label]) => `${label}: ${profile[k].join(', ')}`);
+  if (p.length) lines.push(`Their taste so far, learned from their ratings (a guide, not a rule; still fit the mood): ${p.join('. ')}.`);
+  if (watched.length) lines.push(`They have already watched: ${watched.join('; ')}. Never suggest these.`);
   if (liked.length) lines.push(`They enjoyed: ${liked.join('; ')}. Lean towards this taste, without repeating these.`);
   if (disliked.length) lines.push(`They did not like: ${disliked.join('; ')}. Avoid these and picks like them.`);
   return lines;
@@ -38,9 +43,9 @@ export function describeMood({ mood, energy, valence, text, ...rest }) {
   ].join('\n');
 }
 
-export function watchPrompt({ kind, regions, exclude, ...mood }) {
+export function watchPrompt({ kind, regions, exclude, count = 4, ...mood }) {
   const system = `${AUDIENCE}
-Respond with a JSON object: {"results": [ ... ]} holding exactly 6 objects, best match first.
+Respond with a JSON object: {"results": [ ... ]} holding exactly ${count === 8 ? 13 : 8} objects, best match first.
 Each object has exactly these keys:
 - "title": string, the commonly used English or romanised title
 - "year": number, release or first-air year
@@ -60,10 +65,11 @@ export function listenPrompt({ languages, exclude, ...mood }) {
     ? '\nAlso include "title": a playlist name of 2 to 4 words in the style of "Songs for the ache", fitted to their own words.'
     : '';
   const system = `${AUDIENCE}
-Respond with a JSON object: {"songs": [ ... ]} holding exactly 15 songs, ordered so the playlist flows well.${title}
+Respond with a JSON object: {"songs": [ ... ]} holding exactly 20 songs, ordered so the playlist flows well.${title}
 Each object has exactly these keys:
-- "title": string, the song title as listed on streaming services
-- "artist": string, main artist(s), comma separated
+- "title": string, the song title exactly as listed on Apple Music and Spotify
+- "artist": string, the singer(s) credited there, comma separated (the singer, not the composer)
+Only pick released songs you are certain exist with that exact title and singer. Songs that can't be found are dropped.
 - "language": one of ${JSON.stringify(languages)} (use "Urdu" for Hindustani-language songs, including Bollywood songs)
 Mix Pakistani artists (Coke Studio, indie, pop, ghazal, hip-hop) with Bollywood and Punjabi where they fit. No markdown, no text outside the JSON.`;
   const user = `${describeMood(mood)}
@@ -77,8 +83,8 @@ export function journeyPrompt({ from, to, languages, ...ctx }) {
 You build "mood journeys": playlists that start where the listener is and gradually move them to where they want to be, one song at a time (like the iso principle in music therapy).
 Respond with a JSON object: {"songs": [ ... ]} holding exactly 6 songs in order.
 Each object has exactly these keys:
-- "title": string
-- "artist": string
+- "title": string, exactly as listed on Apple Music and Spotify
+- "artist": string, the singer(s) credited there
 - "language": one of ${JSON.stringify(languages)} (use "Urdu" for Hindustani-language songs)
 - "step": a 1–2 word English label for that stage, e.g. "Ache", "Reflect", "Lift", "Arrive"
 No markdown, no text outside the JSON.`;

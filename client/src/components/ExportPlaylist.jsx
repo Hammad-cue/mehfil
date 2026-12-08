@@ -1,14 +1,17 @@
 import { useRef, useState } from 'react';
 import { Check, ClipboardCopy, ListMusic, MonitorPlay, Music2, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { post } from '../lib/api.js';
+import { spotifyEnabled, startSpotifyExport } from '../lib/spotify.js';
 import { load, save } from '../lib/storage.js';
 
 const APPS = [
+  ...(spotifyEnabled ? [{ id: 'spotify', label: 'Spotify', note: 'Saves it to your Spotify as a private playlist, same songs, same order.', icon: Music2 }] : []),
   { id: 'youtube', label: 'YouTube', note: 'Opens as one playlist. No sign-in needed.', icon: MonitorPlay },
   { id: 'youtubeMusic', label: 'YouTube Music', note: 'Plays the whole list in YouTube Music.', icon: Music2 },
   {
     id: 'copy',
-    label: 'Spotify, Apple Music & others',
+    label: spotifyEnabled ? 'Apple Music & others' : 'Spotify, Apple Music & others',
     note: 'Copies the song list. Paste it into a playlist transfer app to add it there.',
     icon: ClipboardCopy,
   },
@@ -20,6 +23,7 @@ const asText = (title, songs) =>
 /** "Take this playlist": pick an app, and Mehfil opens or copies the whole list. */
 export default function ExportPlaylist({ songs, title }) {
   const dialog = useRef(null);
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
   const last = load('exportApp', null);
@@ -30,6 +34,13 @@ export default function ExportPlaylist({ songs, title }) {
   const choose = async (id) => {
     save('exportApp', id);
     setMessage(null);
+    const list = songs.map(({ title: t, artist }) => ({ title: t, artist }));
+    if (id === 'spotify') {
+      setBusy(id);
+      // Signs in first if needed (the page comes back to /spotify), otherwise saves right away there.
+      if (!(await startSpotifyExport({ title, songs: list }))) navigate('/spotify');
+      return;
+    }
     if (id === 'copy') {
       try {
         await navigator.clipboard.writeText(asText(title, songs));
@@ -43,7 +54,7 @@ export default function ExportPlaylist({ songs, title }) {
     const tab = window.open('', '_blank');
     setBusy(id);
     try {
-      const links = await post('/playlist', { songs: songs.map(({ title: t, artist }) => ({ title: t, artist })) });
+      const links = await post('/playlist', { songs: list });
       const url = links[id] ?? links.youtube;
       if (tab) tab.location.href = url;
       else window.location.href = url;
@@ -83,7 +94,7 @@ export default function ExportPlaylist({ songs, title }) {
                   <Icon size={22} aria-hidden="true" />
                   <span className="grow">
                     <span className="strong">{label}</span>
-                    <span className="small block">{busy === id ? 'Finding every song on YouTube…' : note}</span>
+                    <span className="small block">{busy === id ? (id === 'spotify' ? 'Opening Spotify sign-in…' : 'Finding every song on YouTube…') : note}</span>
                   </span>
                   {id === last && <span className="meta accent">Last used</span>}
                 </button>

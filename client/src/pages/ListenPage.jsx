@@ -22,7 +22,7 @@ export default function ListenPage() {
   }, [lang]);
 
   const body = useMemo(() => ({ ...request, languages: lang === 'all' ? LANGUAGES : [lang] }), [request, lang]);
-  const { data, loading, error, refresh } = useRecommendation('/listen', body);
+  const { data, loading, streaming, error, refresh } = useRecommendation('/listen', body);
   const songs = data?.songs ?? [];
 
   useEffect(() => {
@@ -74,6 +74,8 @@ export default function ListenPage() {
         <span className="meta">
           {loading ? (
             <LoadingLine lines={['Finding songs…', 'Checking each song is real…', 'Fetching previews…']} />
+          ) : streaming ? (
+            `${songs.length} found · checking the rest…`
           ) : (
             `${songs.length} songs · ${minutes} min`
           )}
@@ -87,7 +89,7 @@ export default function ListenPage() {
       {loading && <SongSkeleton />}
       {!loading && !error && (
         <>
-          {songs.length > 0 && (
+          {songs.length > 0 && !streaming && (
             <div className="export-row">
               <ExportPlaylist songs={songs} title={data?.title || mood.listenTitle.join(' ')} />
               <ShareButton songs={songs} playlistTitle={data?.title || mood.listenTitle.join(' ')} className="pill-btn" />
@@ -98,7 +100,8 @@ export default function ListenPage() {
               <SongRow key={s.id} song={s} list={songs} />
             ))}
           </ul>
-          {songs.length === 0 && <p className="fine-print">No songs matched. Try "All" languages.</p>}
+          {streaming && <SongSkeleton rows={2} />}
+          {songs.length === 0 && !streaming && <p className="fine-print">No songs matched. Try "All" languages.</p>}
           <CuratedNote source={data?.source} />
         </>
       )}

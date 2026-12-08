@@ -176,7 +176,8 @@ body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(sa
 .card { border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .card-head { display: flex; justify-content: space-between; align-items: center; }
 .reason { font-size: 15px; line-height: 1.5; }
-.btn-row { display: flex; gap: 8px; align-items: center; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn-row .pill-btn.lead { flex-basis: 100%; }
 .btn-row .pill-btn { flex: 1; }
 
 .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -253,8 +254,6 @@ body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(sa
 .shimmer-arch { border-radius: 95px 95px 6px 6px; background: rgba(255, 255, 255, 0.1); animation: pulse 1.4s ease-in-out infinite; }
 
 .rating { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 13px; color: var(--gold); }
-.providers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.providers li { height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); display: inline-flex; align-items: center; font-size: 12.5px; }
 
 .more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
 .more-item { position: relative; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: none; padding: 0; }
@@ -266,6 +265,9 @@ body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(sa
   border: none; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center;
 }
 
+.mini-rate { display: flex; gap: 2px; }
+.mini-rate .icon-btn { width: 32px; height: 32px; }
+.more-item .text-btn { align-self: flex-start; padding: 4px 0; }
 .film-card { border-radius: 24px; padding: 14px; display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
 .film-card .arch-sm { height: 150px; }
 .film-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -378,7 +380,44 @@ a.icon-btn.play { background: transparent; border-color: var(--line); opacity: 0
 }
 .app-row:hover { background: rgba(255, 255, 255, 0.1); }
 .app-row > svg { color: var(--accent); flex-shrink: 0; }
+.video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: black; }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.where-group { display: flex; flex-direction: column; gap: 8px; }
+.where-group h3 { margin: 0; }
+.provider-logo { width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0; }
 .fine-print.ok { color: var(--accent); display: flex; align-items: center; gap: 6px; }
+
+/* ───────── Swipe deck ───────── */
+.deck-stack { position: relative; display: grid; justify-items: center; gap: 12px; }
+.deck-card {
+  grid-area: 1 / 1; position: relative; width: min(100%, 360px); aspect-ratio: 2 / 3; overflow: hidden;
+  border-radius: 50% 50% 22px 22px / 26% 26% 22px 22px; background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 215, 160, 0.5); touch-action: pan-y; user-select: none; cursor: grab;
+}
+.deck-card:active { cursor: grabbing; }
+.deck-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.deck-card.is-next { transform: scale(0.94) translateY(10px); opacity: 0.6; }
+.deck-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-family: Anton, sans-serif; font-size: 34px; }
+.stamp {
+  position: absolute; top: 28%; padding: 6px 14px; border: 3px solid; border-radius: 10px;
+  font-family: Anton, sans-serif; font-size: 30px; letter-spacing: 0.06em; text-transform: uppercase; pointer-events: none;
+}
+.stamp.keep { left: 18px; color: #7CF0B0; transform: rotate(-14deg); }
+.stamp.skip { right: 18px; color: #FF8A8A; transform: rotate(14deg); }
+.deck-controls { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.deck-btn {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08); color: var(--ink);
+}
+.deck-btn.small { width: 48px; height: 48px; }
+.deck-ask { justify-content: center; }
+.deck-btn.keep { background: var(--ink); color: var(--deep); border-color: var(--ink); }
+.deck-btn:active { transform: scale(0.94); }
+.deck-kept { min-width: 44px; }
+.deck-info { display: flex; flex-direction: column; gap: 6px; }
+.deck-info h1 { margin: 0; }
+.deck-entry { color: inherit; text-decoration: none; }
+.shortlist { list-style: none; margin: 16px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

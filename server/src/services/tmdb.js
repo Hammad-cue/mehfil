@@ -67,10 +67,11 @@ export async function lookupTitle({ title, year, type }) {
         d.videos?.results?.find((v) => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ||
         d.videos?.results?.find((v) => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'));
       const prov = d['watch/providers']?.results?.[region];
-      const providers = [...(prov?.flatrate ?? []), ...(prov?.free ?? []), ...(prov?.ads ?? [])]
-        .filter((p, i, arr) => arr.findIndex((q) => q.provider_id === p.provider_id) === i)
-        .slice(0, 4)
-        .map((p) => ({ name: p.provider_name, logo: p.logo_path ? `${IMG}/w92${p.logo_path}` : null }));
+      const KINDS = { flatrate: 'Stream', free: 'Free', ads: 'Free with ads', rent: 'Rent', buy: 'Buy' };
+      const providers = Object.entries(KINDS)
+        .flatMap(([key, kind]) => (prov?.[key] ?? []).map((p) => ({ id: p.provider_id, name: p.provider_name, kind, logo: p.logo_path ? `${IMG}/w92${p.logo_path}` : null })))
+        .filter((p, i, arr) => arr.findIndex((q) => q.id === p.id) === i)
+        .slice(0, 8);
       const dateStr = mediaType === 'movie' ? d.release_date : d.first_air_date;
       return {
         tmdbId: d.id,
@@ -82,8 +83,9 @@ export async function lookupTitle({ title, year, type }) {
         rating: d.vote_count > 20 ? Math.round(d.vote_average * 10) / 10 : null,
         runtime: mediaType === 'movie' ? d.runtime || null : null,
         episodes: mediaType === 'tv' ? d.number_of_episodes || null : null,
-        cast: (d.credits?.cast ?? []).slice(0, 2).map((c) => c.name),
-        trailerUrl: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
+        cast: (d.credits?.cast ?? []).slice(0, 3).map((c) => c.name),
+        genres: (d.genres ?? []).map((g) => g.name).slice(0, 4),
+        trailerKey: trailer?.key ?? null,
         providers,
         providersLink: prov?.link || null,
         tmdbUrl: `https://www.themoviedb.org/${mediaType}/${d.id}`,

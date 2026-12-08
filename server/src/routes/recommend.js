@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { askJSON, llmEnabled } from '../services/llm.js';
 import { lookupTitle, tmdbEnabled } from '../services/tmdb.js';
 import { lookupSong } from '../services/music.js';
-import { youtubePlaylist, youtubeVideoId } from '../services/youtube.js';
+import { firstEpisode, youtubePlaylist, youtubeVideoId } from '../services/youtube.js';
 import { curatedWatch, curatedSongs, curatedJourney } from '../services/curated.js';
 import { watchPrompt, listenPrompt, journeyPrompt } from '../services/prompts.js';
 import { parseWatch, parseListen, parseJourney, parsePlaylist } from '../lib/validate.js';
@@ -26,35 +26,40 @@ function cleanWatchItems(raw) {
 }
 
 /**
- * Check each pick on TMDB: use its real region, keep the ones it knows first, and give
- * the rest a YouTube poster and trailer. The AI is asked for spares, so 4 usually survive.
+ * Check each pick on TMDB and keep only the ones it knows, with their real region.
+ * Titles TMDB doesn't know are usually made up, and YouTube stills make bad posters.
+ * Picks on the listener's own streaming apps come first.
  */
-async function groundWatch(items, regions) {
-  const looked = await Promise.all(
-    items.map(async (item) => {
-      const d = await lookupTitle(item);
-      return { ...item, ...(d ?? {}), reason: item.reason, region: d?.region ?? item.region, verified: Boolean(d) };
-    }),
-  );
-  const fits = looked.filter((r) => regions.includes(r.region));
-  const picks = [...fits.filter((r) => r.verified), ...fits.filter((r) => !r.verified)].slice(0, 4);
-  return Promise.all(
-    picks.map(async (p) => {
-      if (p.poster) return p;
-      const id = await youtubeVideoId(`${p.title} ${p.year ?? ''} ${p.type === 'tv' ? 'drama' : 'film'} trailer`);
-      if (!id) return p;
-      return { ...p, poster: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, trailerUrl: p.trailerUrl ?? `https://www.youtube.com/watch?v=${id}` };
-    }),
-  );
+async function groundWatch(items, { regions, services, count, hide }) {
+  const hidden = new Set(hide);
+  const looked = await Promise.all(items.map(async (item) => ({ item, d: await lookupTitle(item) })));
+  const picks = looked
+    // Watched or turned down: dropped here for sure, even if the AI suggests it anyway.
+    .filter(({ d }) => d && !hidden.has(d.tmdbId) && regions.includes(d.region ?? 'World'))
+    .map(({ item, d }) => ({ ...item, ...d, reason: item.reason, region: d.region ?? item.region }));
+  const withVideo = await withVideos(picks.slice(0, count + 2));
+  // Stable sort: the AI's order holds within each group.
+  return withVideo.sort((a, b) => onMyApps(b, services) - onMyApps(a, services)).slice(0, count);
 }
 
-/** Songs we found on iTunes/Deezer are real and playable: keep those, topping up only if too few. */
-function groundSongs(songs, want, min, { keepOrder = false } = {}) {
-  const found = songs.filter((s) => s.previewUrl);
-  if (found.length >= min) return found.slice(0, want);
-  // Too few found: keep them all, playable first, unless the order is the point (a journey).
-  return (keepOrder ? songs : [...found, ...songs.filter((s) => !s.previewUrl)]).slice(0, want);
-}
+/** True when the title is on one of the listener's apps (YouTube counts when a full episode is there). */
+const onMyApps = (pick, services) =>
+  services.some((s) => (s === 'youtube' ? Boolean(pick.episodeKey) : (pick.providers ?? []).some((p) => p.name.toLowerCase().includes(s))));
+
+/** A trailer for every pick (from YouTube when TMDB has none), and episode 1 for Pakistani dramas, all playable in the app. */
+const withVideos = (picks) =>
+  Promise.all(
+    picks.map(async (p) => {
+      const [trailerKey, episodeKey] = await Promise.all([
+        p.trailerKey ?? youtubeVideoId(`${p.title} ${p.year ?? ''} ${p.type === 'tv' ? 'drama' : 'movie'} official trailer`),
+        p.type === 'tv' && p.region === 'Pakistani' ? firstEpisode(p.title) : null,
+      ]);
+      return { ...p, trailerKey, episodeKey };
+    }),
+  );
+
+/** Only songs found on iTunes/Deezer: they're real, playable and have the right artwork. */
+const playable = (songs, want) => songs.filter((s) => s.previewUrl).slice(0, want);
 
 function cleanSongs(raw, languages, withStep = false) {
   if (!Array.isArray(raw?.songs)) return [];
@@ -87,11 +92,13 @@ router.post('/watch', async (req, res, next) => {
   try {
     const input = parseWatch(req.body);
     const { system, user } = watchPrompt(input);
-    let results = await groundWatch(cleanWatchItems(await askJSON(system, user)), input.regions);
+    let results = await groundWatch(cleanWatchItems(await askJSON(system, user)), input);
     let source = 'ai';
     if (results.length < 2) {
-      results = await Promise.all(
-        curatedWatch(input).map(async (item) => ({ ...item, ...((await lookupTitle(item)) ?? {}), reason: item.reason, region: item.region })),
+      results = await withVideos(
+        await Promise.all(
+          curatedWatch(input).map(async (item) => ({ ...item, ...((await lookupTitle(item)) ?? {}), reason: item.reason, region: item.region })),
+        ).then((list) => list.filter((r) => !input.hide.includes(r.tmdbId))),
       );
       source = 'curated';
     }
@@ -101,36 +108,63 @@ router.post('/watch', async (req, res, next) => {
   }
 });
 
+/**
+ * Look songs up all at once, but hand them to `onSong` in playlist order as soon as each is confirmed.
+ * Returns how many were playable.
+ */
+async function streamPlayable(songs, want, onSong) {
+  const lookups = songs.map(async (s) => ({ id: `${s.title}|${s.artist}`.toLowerCase(), ...s, ...(await lookupSong(s)) }));
+  let sent = 0;
+  const seen = new Set(); // two spellings can lead to the same track
+  for (const lookup of lookups) {
+    const song = await lookup;
+    if (!song.previewUrl || seen.has(song.previewUrl)) continue;
+    seen.add(song.previewUrl);
+    onSong(song);
+    if (++sent === want) break;
+  }
+  return sent;
+}
+
+// Streams NDJSON so the list fills in while songs are checked:
+// a {source, title} line (which starts a fresh list), then one {song} line per song, or an {error} line.
 router.post('/listen', async (req, res, next) => {
+  let input;
   try {
-    const input = parseListen(req.body);
+    input = parseListen(req.body);
+  } catch (err) {
+    return next(err);
+  }
+  res.type('application/x-ndjson');
+  res.setHeader('Cache-Control', 'no-store');
+  const send = (line) => res.write(`${JSON.stringify(line)}\n`);
+  try {
     const { system, user } = listenPrompt(input);
     const raw = await askJSON(system, user);
-    let songs = cleanSongs(raw, input.languages);
-    let source = 'ai';
-    let title = input.text ? str(raw?.title).slice(0, 40) || null : null;
-    if (songs.length < 4) {
-      songs = curatedSongs(input);
-      source = 'curated';
-      title = null;
+    send({ source: 'ai', title: input.text ? str(raw?.title).slice(0, 40) || null : null });
+    const found = await streamPlayable(cleanSongs(raw, input.languages), 12, (song) => send({ song }));
+    if (found < 4) {
+      send({ source: 'curated', title: null });
+      await streamPlayable(curatedSongs(input), 12, (song) => send({ song }));
     }
-    res.json({ source, title, songs: groundSongs(await enrichSongs(songs), 12, 8) });
   } catch (err) {
-    next(err);
+    console.error('[listen]', err);
+    send({ error: 'Something went wrong. Please try again.' });
   }
+  res.end();
 });
 
 router.post('/journey', async (req, res, next) => {
   try {
     const input = parseJourney(req.body);
     const { system, user } = journeyPrompt(input);
-    let songs = cleanSongs(await askJSON(system, user, { temperature: 0.7 }), input.languages, true).slice(0, 6);
+    let songs = playable(await enrichSongs(cleanSongs(await askJSON(system, user, { temperature: 0.7 }), input.languages, true)), 6);
     let source = 'ai';
     if (songs.length < 4) {
-      songs = curatedJourney(input);
+      songs = playable(await enrichSongs(curatedJourney(input)), 6);
       source = 'curated';
     }
-    res.json({ source, songs: groundSongs(await enrichSongs(songs), 6, 4, { keepOrder: true }) });
+    res.json({ source, songs });
   } catch (err) {
     next(err);
   }

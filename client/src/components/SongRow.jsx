@@ -1,6 +1,6 @@
 import { Heart, Pause, Play, ExternalLink } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext.jsx';
-import { useSaved } from '../context/SavedContext.jsx';
+import { songOf, toggleSongLike, useLibrary } from '../lib/library.js';
 
 const initials = (title) =>
   title
@@ -12,10 +12,10 @@ const initials = (title) =>
 
 export default function SongRow({ song, list, number, tag }) {
   const { track, playing, toggle } = usePlayer();
-  const { isSaved, toggleSave } = useSaved();
+  useLibrary();
   const isCurrent = track?.id === song.id;
   const isPlaying = isCurrent && playing;
-  const saved = isSaved('songs', song);
+  const saved = Boolean(songOf(song));
   const hasPreview = Boolean(song.previewUrl);
 
   return (
@@ -32,9 +32,9 @@ export default function SongRow({ song, list, number, tag }) {
       <button
         type="button"
         className={`icon-btn ghost${saved ? ' is-on' : ''}`}
-        aria-label={saved ? `Remove ${song.title} from saved` : `Save ${song.title}`}
+        aria-label={saved ? `Unlike ${song.title}` : `Like ${song.title}`}
         aria-pressed={saved}
-        onClick={() => toggleSave('songs', song)}
+        onClick={() => toggleSongLike(song)}
       >
         <Heart size={18} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>

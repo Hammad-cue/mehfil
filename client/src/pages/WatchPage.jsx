@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Heart, Play, RefreshCw, Star } from 'lucide-react';
+import { Heart, Layers, RefreshCw, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import TopBar from '../components/TopBar.jsx';
 import Segmented from '../components/Segmented.jsx';
 import ArchPoster from '../components/ArchPoster.jsx';
 import { ErrorBox, CuratedNote, LoadingLine } from '../components/Status.jsx';
-import RateButtons from '../components/RateButtons.jsx';
+import PickFeedback from '../components/PickFeedback.jsx';
 import ShareButton from '../components/ShareButton.jsx';
-import { ratingOf } from '../lib/taste.js';
+import WatchActions from '../components/WatchActions.jsx';
+import { stillOpen, titleOf, toggleWatchlist, useLibrary } from '../lib/library.js';
 import { useMood } from '../context/MoodContext.jsx';
-import { useSaved } from '../context/SavedContext.jsx';
 import { useRecommendation } from '../lib/api.js';
 import { load, save, rememberSeen } from '../lib/storage.js';
 import { REGIONS, WATCH_KINDS } from '../theme/moods.js';
@@ -23,7 +24,7 @@ function details(item) {
 
 export default function WatchPage() {
   const { mood, request } = useMood();
-  const { isSaved, toggleSave } = useSaved();
+  useLibrary();
   const [kind, setKind] = useState(() => load('watchKind', 'drama'));
   const [regions, setRegions] = useState(() => load('regions', REGIONS));
   const [selected, setSelected] = useState(0);
@@ -35,7 +36,8 @@ export default function WatchPage() {
     save('regions', regions);
   }, [regions]);
 
-  const body = useMemo(() => ({ ...request, kind, regions }), [request, kind, regions]);
+  const [services] = useState(() => load('services', []));
+  const body = useMemo(() => ({ ...request, kind, regions, services }), [request, kind, regions, services]);
   const { data, loading, error, refresh } = useRecommendation('/watch', body);
   const results = data?.results ?? [];
   const pick = results[selected] ?? results[0];
@@ -52,11 +54,11 @@ export default function WatchPage() {
   const another = () => refresh({ exclude: load('seenWatch', []) });
   // After a thumbs down, show the next pick they haven't turned down, or fetch new ones.
   const skipPick = () => {
-    const i = results.findIndex((r, j) => j !== selected && ratingOf(r.title) >= 0);
+    const i = results.findIndex((r, j) => j !== selected && stillOpen(r));
     if (i >= 0) setSelected(i);
     else another();
   };
-  const saved = pick && isSaved('watch', pick);
+  const saved = pick && titleOf(pick)?.status === 'watchlist';
 
   return (
     <main className="page page-watch">
@@ -134,45 +136,31 @@ export default function WatchPage() {
               )}
             </div>
             <p className="reason">{pick.reason}</p>
-            {pick.providers?.length > 0 && (
-              <ul className="providers" aria-label="Streaming on">
-                {pick.providers.map((p) => (
-                  <li key={p.name}>{p.name}</li>
-                ))}
-              </ul>
-            )}
             <div className="btn-row">
-              <a
-                className="pill-btn outline"
-                href={pick.trailerUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${pick.title} ${pick.year ?? ''} trailer`)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Play size={15} fill="currentColor" aria-hidden="true" /> Trailer
-              </a>
-              <a
-                className="pill-btn solid"
-                href={pick.providersLink || `https://www.justwatch.com/pk/search?q=${encodeURIComponent(pick.title)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Where to watch
-              </a>
+              <WatchActions pick={pick} />
               <button
                 type="button"
                 className={`icon-btn surface${saved ? ' is-on' : ''}`}
-                aria-label={saved ? `Remove ${pick.title} from saved` : `Save ${pick.title}`}
+                aria-label={saved ? `Remove ${pick.title} from your watchlist` : `Add ${pick.title} to your watchlist`}
                 aria-pressed={saved}
-                onClick={() => toggleSave('watch', pick)}
+                onClick={() => toggleWatchlist(pick)}
               >
                 <Heart size={18} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
             </div>
             <div className="feedback-row">
-              <RateButtons title={pick.title} onDown={skipPick} />
+              <PickFeedback pick={pick} onNext={skipPick} />
               <ShareButton pick={pick} />
             </div>
           </section>
+
+          <Link to="/swipe" className="app-row deck-entry">
+            <Layers size={22} aria-hidden="true" />
+            <span className="grow">
+              <span className="strong">Can't decide? Swipe</span>
+              <span className="small block">8 picks, one at a time. Keep what you like, then choose.</span>
+            </span>
+          </Link>
 
           {results.length > 1 && (
             <section aria-label="More picks">

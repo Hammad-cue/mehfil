@@ -1,4 +1,4 @@
-import { MOOD_IDS, WATCH_KINDS, REGIONS, LANGUAGES } from '../config/moods.js';
+import { MOOD_IDS, WATCH_KINDS, REGIONS, LANGUAGES, SERVICES } from '../config/moods.js';
 
 export class BadRequest extends Error {}
 
@@ -18,6 +18,28 @@ function cleanText(value, max = 200) {
 function cleanExclude(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((v) => typeof v === 'string').map((v) => cleanText(v, 80)).filter(Boolean).slice(0, 40);
+}
+
+function cleanList(value, max, len = 40) {
+  return cleanExclude(value).map((v) => v.slice(0, len)).slice(0, max);
+}
+
+/** The taste profile worked out on the device: short labels only, so it can't carry instructions. */
+function profile(value = {}) {
+  const p = typeof value === 'object' && value ? value : {};
+  return {
+    regions: cleanList(p.regions, 2),
+    genres: cleanList(p.genres, 4),
+    decades: cleanList(p.decades, 2, 6),
+    people: cleanList(p.people, 3),
+    artists: cleanList(p.artists, 4),
+  };
+}
+
+/** TMDB ids of titles the user has watched or turned down. */
+function hide(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((v) => Number.isInteger(v) && v > 0))].slice(0, 3000);
 }
 
 const OCCASIONS = ['ramzan', 'eid'];
@@ -42,13 +64,16 @@ export function parseMoodInput(body = {}) {
     exclude: cleanExclude(body.exclude),
     liked: cleanExclude(body.liked).slice(0, 12),
     disliked: cleanExclude(body.disliked).slice(0, 12),
+    watched: cleanExclude(body.watched).slice(0, 30),
+    profile: profile(body.profile),
+    hide: hide(body.hide),
     ...context(body),
   };
 }
 
 export function parseWatch(body = {}) {
   const kind = Object.hasOwn(WATCH_KINDS, body.kind) ? body.kind : 'film';
-  return { ...parseMoodInput(body), kind, regions: pickList(body.regions, REGIONS, REGIONS) };
+  return { ...parseMoodInput(body), kind, regions: pickList(body.regions, REGIONS, REGIONS), services: pickList(body.services, SERVICES, []), count: body.count === 8 ? 8 : 4 };
 }
 
 export function parseListen(body = {}) {

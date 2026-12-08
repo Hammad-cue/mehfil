@@ -1,10 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { tasteForRequest } from './taste.js';
+import { tasteForRequest } from './library.js';
 import { occasionFor } from './insights.js';
 
 const memory = new Map();
 
-export async function post(path, body, signal) {
+/** Read an NDJSON stream of {source, title} / {song} / {error} lines, calling `onPartial` as songs arrive. */
+async function readSongStream(res, onPartial) {
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let data = { songs: [] };
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines.filter(Boolean)) {
+      const msg = JSON.parse(line);
+      if (msg.error) throw new Error(msg.error);
+      if (msg.song) data = { ...data, songs: [...data.songs, msg.song] };
+      else data = { ...msg, songs: [] }; // a new {source, title} starts the list again
+      onPartial?.(data);
+    }
+  }
+  return data;
+}
+
+export async function post(path, body, signal, onPartial) {
   let res;
   try {
     res = await fetch(`/api${path}`, {
@@ -18,6 +40,7 @@ export async function post(path, body, signal) {
     if (err.name === 'AbortError') throw err;
     throw new Error("Couldn't reach Mehfil. Check your connection and try again.");
   }
+  if (res.ok && res.headers.get('content-type')?.includes('ndjson')) return readSongStream(res, onPartial);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
   return data;
@@ -40,11 +63,13 @@ export function useRecommendation(path, body) {
       controller.current = ctrl;
       setState((s) => ({ ...s, loading: true, error: null }));
       try {
-        const data = await post(path, { ...body, ...extra }, ctrl.signal);
+        // Streamed answers show as they arrive; `streaming` stays on until the last song.
+        const onPartial = (partial) => !ctrl.signal.aborted && setState({ data: partial, loading: !partial.songs?.length, error: null, streaming: true });
+        const data = await post(path, { ...body, ...extra }, ctrl.signal, onPartial);
         memory.set(key, data);
-        setState({ data, loading: false, error: null });
+        setState({ data, loading: false, error: null, streaming: false });
       } catch (err) {
-        if (err.name !== 'AbortError') setState((s) => ({ ...s, loading: false, error: err.message }));
+        if (err.name !== 'AbortError') setState((s) => ({ ...s, loading: false, streaming: false, error: err.message }));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

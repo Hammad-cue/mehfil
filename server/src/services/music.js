@@ -1,13 +1,27 @@
 import { cached, fetchJSON, normalize } from '../lib/cache.js';
 
-function score(candidateTitle, candidateArtist, title, artist) {
-  const ct = normalize(cleanTitle(candidateTitle));
-  const ca = normalize(candidateArtist);
-  const t = normalize(cleanTitle(title));
+// Remixes, lofi flips and covers have their own (wrong) artwork; only take them when asked for.
+const VERSION = /remix|lofi|lo-fi|flip|cover|slowed|reverb|karaoke|instrumental|mashup|non stop|nonstop/i;
+
+// Urdu and Punjabi are spelled many ways in English letters ("Aaj Jaane" / "Aaj Jane", "Pyaar" / "Pyar").
+// Compare consonants only: drop vowels, h and spaces, and squash doubled letters.
+// Very short names ("KK", "Aaj") would shrink to a letter or two and match anything, so they keep their vowels.
+export const skeleton = (s) => {
+  const bare = normalize(s).replace(/[aeiouyh\s]/g, '').replace(/(.)\1+/g, '$1');
+  return bare.length >= 3 ? bare : ` ${normalize(s)} `;
+};
+
+/** 0 = not this song. A match needs the title and at least one of the artists. */
+export function score(candidateTitle, candidateArtist, title, artist) {
+  const ct = skeleton(cleanTitle(candidateTitle));
+  const ca = `${skeleton(candidateArtist)} ${normalize(candidateArtist)} `;
+  const t = skeleton(cleanTitle(title));
+  if (!t.trim() || !artists(artist).some((a) => a && ca.includes(skeleton(a)))) return 0;
   let s = 0;
   if (ct === t) s += 3;
-  else if (ct.startsWith(t) || ct.includes(t)) s += 2;
-  if (artists(artist).some((a) => a && ca.includes(a))) s += 2;
+  else if (ct.includes(t)) s += 2;
+  else return 0;
+  if (VERSION.test(candidateTitle) && !VERSION.test(title)) s -= 1.5;
   return s;
 }
 
@@ -26,10 +40,13 @@ async function fromItunes(title, artist) {
   const data = await fetchJSON(url);
   const best = (data.results ?? [])
     .map((r) => ({ r, s: score(r.trackName, r.artistName, title, artist) }))
-    .filter((x) => x.s >= 3)
+    .filter((x) => x.s >= 2)
     .sort((a, b) => b.s - a.s)[0]?.r;
   if (!best) return null;
   return {
+    // The store's own spelling, so the list matches what Spotify or YouTube will find.
+    title: best.trackName,
+    artist: best.artistName,
     previewUrl: best.previewUrl || null,
     artwork: best.artworkUrl100?.replace('100x100bb', '600x600bb') || null,
     album: best.collectionName || null,
@@ -45,10 +62,12 @@ async function fromDeezer(title, artist) {
   const data = await fetchJSON(url);
   const best = (data.data ?? [])
     .map((r) => ({ r, s: score(r.title, r.artist?.name ?? '', title, artist) }))
-    .filter((x) => x.s >= 3)
+    .filter((x) => x.s >= 2)
     .sort((a, b) => b.s - a.s)[0]?.r;
   if (!best) return null;
   return {
+    title: best.title,
+    artist: best.artist?.name,
     previewUrl: best.preview || null,
     artwork: best.album?.cover_big || null,
     album: best.album?.title || null,

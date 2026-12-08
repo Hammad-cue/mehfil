@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Play } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import TopBar from '../components/TopBar.jsx';
 import ArchPoster from '../components/ArchPoster.jsx';
 import SongRow from '../components/SongRow.jsx';
-import RateButtons from '../components/RateButtons.jsx';
+import PickFeedback from '../components/PickFeedback.jsx';
 import ShareButton from '../components/ShareButton.jsx';
 import ExportPlaylist from '../components/ExportPlaylist.jsx';
+import WatchActions from '../components/WatchActions.jsx';
 import { ErrorBox, LoadingLine, SongSkeleton } from '../components/Status.jsx';
 import { useMood } from '../context/MoodContext.jsx';
 import { useRecommendation } from '../lib/api.js';
 import { load } from '../lib/storage.js';
-import { ratingOf } from '../lib/taste.js';
+import { stillOpen, useLibrary } from '../lib/library.js';
 import { LANGUAGES, REGIONS } from '../theme/moods.js';
 
 /** One film and one playlist for the same mood, on one screen. */
@@ -20,13 +21,14 @@ export default function TonightPage() {
   const [skipped, setSkipped] = useState(0);
 
   // Same request bodies as Watch (films) and Listen, so their answers are shared and not fetched twice.
-  const watchBody = useMemo(() => ({ ...request, kind: 'film', regions: load('regions', REGIONS) }), [request]);
+  const watchBody = useMemo(() => ({ ...request, kind: 'film', regions: load('regions', REGIONS), services: load('services', []) }), [request]);
   const lang = load('listenLang', 'all');
   const listenBody = useMemo(() => ({ ...request, languages: lang === 'all' ? LANGUAGES : [lang] }), [request, lang]);
   const watch = useRecommendation('/watch', watchBody);
   const listen = useRecommendation('/listen', listenBody);
 
-  const films = (watch.data?.results ?? []).filter((r) => ratingOf(r.title) >= 0);
+  useLibrary();
+  const films = (watch.data?.results ?? []).filter(stillOpen);
   const film = films[skipped % Math.max(films.length, 1)];
   const songs = listen.data?.songs ?? [];
   const playlistTitle = listen.data?.title || mood.listenTitle.join(' ');
@@ -69,16 +71,11 @@ export default function TonightPage() {
               <span className="meta accent">{[film.year, film.region, film.runtime && `${Math.floor(film.runtime / 60)}h ${film.runtime % 60}m`].filter(Boolean).join(' · ')}</span>
               <p className="small clamp-3">{film.reason}</p>
               <div className="btn-row">
-                <a className="pill-btn small-outline" href={film.trailerUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${film.title} trailer`)}`} target="_blank" rel="noreferrer">
-                  <Play size={13} fill="currentColor" aria-hidden="true" /> Trailer
-                </a>
-                <a className="pill-btn small" href={film.providersLink || `https://www.justwatch.com/pk/search?q=${encodeURIComponent(film.title)}`} target="_blank" rel="noreferrer">
-                  Where to watch
-                </a>
+                <WatchActions pick={film} small />
               </div>
             </div>
             <div className="feedback-row span-all">
-              <RateButtons title={film.title} onDown={() => setSkipped((n) => n + 1)} />
+              <PickFeedback pick={film} onNext={() => setSkipped((n) => n + 1)} />
             </div>
           </article>
         )}
@@ -102,12 +99,12 @@ export default function TonightPage() {
                 <SongRow key={s.id} song={s} list={songs} />
               ))}
             </ul>
-            <ExportPlaylist songs={songs} title={playlistTitle} />
+            {!listen.streaming && <ExportPlaylist songs={songs} title={playlistTitle} />}
           </>
         )}
       </section>
 
-      {!watch.loading && !listen.loading && (film || songs.length > 0) && (
+      {!watch.loading && !listen.loading && !listen.streaming && (film || songs.length > 0) && (
         <ShareButton pick={film} songs={songs} playlistTitle={playlistTitle} className="big-btn share-big" />
       )}
     </main>

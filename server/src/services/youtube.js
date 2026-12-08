@@ -14,17 +14,50 @@ async function searchPage(query) {
   return res.text();
 }
 
-/** The first video for a search, or null. Never throws. */
-export async function youtubeVideoId(query) {
-  return cached(`yt:${normalize(query)}`, async () => {
+const seconds = (t = '') => t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) || 0;
+
+/** The videos on a search page: id, title, channel and length. */
+export function parseResults(html) {
+  const json = html.match(/var ytInitialData = (\{.*?\});<\/script>/s)?.[1];
+  if (!json) return [];
+  const videos = [];
+  JSON.parse(json, (key, v) => {
+    if (key === 'videoRenderer' && v?.videoId) {
+      videos.push({ id: v.videoId, title: v.title?.runs?.[0]?.text ?? '', channel: v.ownerText?.runs?.[0]?.text ?? '', seconds: seconds(v.lengthText?.simpleText) });
+    }
+    return v;
+  });
+  return videos;
+}
+
+/** Videos for a search, best first. Never throws. */
+async function search(query) {
+  return cached(`yts:${normalize(query)}`, async () => {
     try {
-      const html = await searchPage(query);
-      return html.match(/"videoRenderer":\{"videoId":"([\w-]{11})"/)?.[1] ?? null;
+      return parseResults(await searchPage(query));
     } catch (err) {
       console.error(`[youtube] search failed for "${query}":`, err.message);
       return null;
     }
   });
+}
+
+/** The first video for a search, or null. Never throws. */
+export async function youtubeVideoId(query) {
+  return (await search(query))?.[0]?.id ?? null;
+}
+
+// Pakistani channels that post their own dramas in full. Uploads from anyone else may be pirated.
+const OFFICIAL = ['ptv digital', 'ptv home', 'hum tv', 'ary digital', 'ary digital hd', 'ary zindagi', 'har pal geo', 'geo entertainment', 'green tv entertainment', 'express tv', 'tv one', 'hum sitaray', 'aaj entertainment'];
+
+/** Episode 1 of a Pakistani drama from the channel that aired it, or null. */
+export async function firstEpisode(title) {
+  const videos = (await search(`${title} episode 1`)) ?? [];
+  return (
+    videos.find(
+      (v) => OFFICIAL.includes(v.channel.toLowerCase()) && /\b(episode|ep)\.?\s*0?1\b/i.test(v.title) && v.seconds > 15 * 60,
+    )?.id ?? null
+  );
 }
 
 /** Run `fn` over `items`, `limit` at a time, keeping order. */

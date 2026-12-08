@@ -8,7 +8,7 @@ Mehfil is a mobile-first web app for picking what to watch or listen to based on
 - **Listen**: a playlist of Urdu, Punjabi and English songs with 30-second previews
 - **Mood journey**: a six-song playlist that moves you from one mood to another (say, heartbreak → calm), one song at a time
 
-No account needed. Saved films, songs and your mood history stay on your device.
+No account needed. Your library (watchlist, watched titles with 👍/👎, liked songs), what Mehfil has learned about your taste, and your mood history stay on your device. Download a backup from the You page to keep them safe.
 
 ## Stack
 
@@ -42,6 +42,16 @@ npm run dev
 
 Song previews need no key.
 
+### Spotify export (optional)
+
+"Take this playlist → Spotify" saves the list to the listener's own Spotify as a private playlist, in the same order. It needs a Spotify developer app:
+
+1. Create an app at https://developer.spotify.com/dashboard (choose Web API).
+2. Add redirect URIs: `https://<your-site>/spotify`, and `http://127.0.0.1:5173/spotify` for local use (Spotify doesn't accept `localhost`, so open the app at `http://127.0.0.1:5173`).
+3. Put the app's Client ID in `client/.env` as `VITE_SPOTIFY_CLIENT_ID=...` (and in Vercel's environment variables), then rebuild.
+
+Spotify's development mode allows 5 listeners, each added under the app's **Users Management**, and the app owner needs Spotify Premium. Without the variable, the Spotify option is hidden.
+
 ### Troubleshooting
 
 When the server starts it prints which `.env` file it loaded, and whether AI picks and TMDB are on.
@@ -68,14 +78,16 @@ All endpoints take and return JSON.
 | Endpoint | Body | Returns |
 | --- | --- | --- |
 | `GET /api/health` | | Whether AI and TMDB are configured |
-| `POST /api/watch` | `mood`, `energy`, `valence`, `text`, `kind` (`film`/`drama`/`series`), `regions[]`, `exclude[]` | 4 titles, best first |
-| `POST /api/listen` | `mood`, `energy`, `valence`, `text`, `languages[]`, `exclude[]` | Up to 12 songs with previews and links |
+| `POST /api/watch` | `mood`, `energy`, `valence`, `text`, `kind` (`film`/`drama`/`series`), `regions[]`, `exclude[]` | Up to 4 titles found on TMDB, best first, each with `trailerKey` (a YouTube id the app plays inline) and `providers[]` (`name`, `kind`, `logo`) |
+| `POST /api/listen` | `mood`, `energy`, `valence`, `text`, `languages[]`, `exclude[]` | Up to 12 songs, each found on iTunes or Deezer with artwork and a preview |
 | `POST /api/journey` | `from`, `to`, `languages[]` | Up to 6 songs in order, each with a step label |
 | `POST /api/playlist` | `songs[]` of `{ title, artist }` | `youtube` and `youtubeMusic` links that play the whole list |
 
+Watch also takes `hide[]` (TMDB ids of titles the user watched or turned down; the server drops them), `watched[]` (recent watched titles, so the AI doesn't waste picks on them), `services[]` and `count` (4, or 8 for the swipe deck). All mood endpoints take `profile` (`regions`, `genres`, `decades`, `people`, `artists`: short labels worked out on the device from the user's library).
+
 Watch, listen and journey also take optional `hour` (0–23, the user's local time) and `occasion` (`ramzan`/`eid`). Watch and listen take `liked[]` and `disliked[]` (the user's ratings and saved items) to steer picks.
 
-The AI is asked for spare picks; the server keeps the ones it can verify on TMDB or iTunes/Deezer, so made-up titles are dropped.
+The AI is asked for spare picks; the server keeps only the ones it can verify on TMDB or iTunes/Deezer, so made-up titles are dropped. A song only counts as found when the title and a singer both match, and remixes or covers lose to the original, so the artwork is the right one.
 
 Moods: `romantic`, `heartbreak`, `hype`, `chill`, `nostalgic`. `energy` and `valence` are 0–1 values from the mood pad.
 
@@ -100,4 +112,3 @@ server/src
 
 - Accounts (MongoDB) to sync saved items and mood history across devices
 - Watch-party mode: everyone adds their mood, Mehfil finds one pick for the group
-- Export playlists to Spotify (needs a Spotify developer app and sign-in)

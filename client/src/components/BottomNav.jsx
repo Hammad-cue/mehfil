@@ -3,7 +3,7 @@ import { HeartPulse, Film, Music, User } from 'lucide-react';
 
 const TABS = [
   { to: '/', label: 'Mood', icon: HeartPulse, match: (p) => p === '/' || p.startsWith('/tonight') },
-  { to: '/watch', label: 'Watch', icon: Film, match: (p) => p.startsWith('/watch') },
+  { to: '/watch', label: 'Watch', icon: Film, match: (p) => p.startsWith('/watch') || p.startsWith('/swipe') },
   { to: '/listen', label: 'Listen', icon: Music, match: (p) => p.startsWith('/listen') || p.startsWith('/journey') },
   { to: '/you', label: 'You', icon: User, match: (p) => p.startsWith('/you') },
 ];

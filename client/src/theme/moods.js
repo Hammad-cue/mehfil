@@ -45,6 +45,16 @@ export function nearestMood(x, y) {
 
 export const REGIONS = ['Pakistani', 'Bollywood', 'Hollywood', 'World'];
 export const LANGUAGES = ['Urdu', 'Punjabi', 'English'];
+// Ids match the server's SERVICES: a lowercase piece of TMDB's provider name.
+export const SERVICES = [
+  { id: 'netflix', label: 'Netflix' },
+  { id: 'prime video', label: 'Prime Video' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'zee5', label: 'Zee5' },
+  { id: 'hbo max', label: 'HBO Max' },
+  { id: 'mubi', label: 'MUBI' },
+  { id: 'apple tv', label: 'Apple TV' },
+];
 export const WATCH_KINDS = [
   { id: 'film', label: 'Films' },
   { id: 'drama', label: 'Dramas' },

@@ -9,9 +9,10 @@ import ListenPage from './pages/ListenPage.jsx';
 import JourneyPage from './pages/JourneyPage.jsx';
 import YouPage from './pages/YouPage.jsx';
 import TonightPage from './pages/TonightPage.jsx';
+import SpotifyPage from './pages/SpotifyPage.jsx';
+import DeckPage from './pages/DeckPage.jsx';
 import { MoodProvider } from './context/MoodContext.jsx';
 import { PlayerProvider } from './context/PlayerContext.jsx';
-import { SavedProvider } from './context/SavedContext.jsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -25,7 +26,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <MoodProvider>
-        <SavedProvider>
           <PlayerProvider>
             <ScrollToTop />
             <JaaliBackground />
@@ -37,13 +37,14 @@ export default function App() {
                 <Route path="/journey" element={<JourneyPage />} />
                 <Route path="/you" element={<YouPage />} />
                 <Route path="/tonight" element={<TonightPage />} />
+                <Route path="/spotify" element={<SpotifyPage />} />
+                <Route path="/swipe" element={<DeckPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </div>
             <NowPlayingBar />
             <BottomNav />
           </PlayerProvider>
-        </SavedProvider>
       </MoodProvider>
     </BrowserRouter>
   );
