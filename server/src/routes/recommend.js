@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { askJSON, llmEnabled } from '../services/llm.js';
 import { lookupTitle, tmdbEnabled } from '../services/tmdb.js';
-import { firstEpisode, youtubeVideoId } from '../services/youtube.js';
+import { embeddable, firstEpisode, youtubeVideoId } from '../services/youtube.js';
 import { curatedWatch } from '../services/curated.js';
 import { watchPrompt } from '../services/prompts.js';
 import { parseWatch } from '../lib/validate.js';
@@ -45,13 +45,25 @@ async function groundWatch(items, { regions, services, count, hide }) {
 const onMyApps = (pick, services) =>
   services.some((s) => (s === 'youtube' ? Boolean(pick.episodeKey) : (pick.providers ?? []).some((p) => p.name.toLowerCase().includes(s))));
 
+/** The first video id that can really play inside the app (TMDB still lists some deleted trailers). */
+async function firstPlayable(...sources) {
+  for (const source of sources) {
+    const id = await source();
+    if (id && (await embeddable(id))) return id;
+  }
+  return null;
+}
+
 /** A trailer for every pick (from YouTube when TMDB has none), and episode 1 for Pakistani dramas, all playable in the app. */
 const withVideos = (picks) =>
   Promise.all(
     picks.map(async (p) => {
       const [trailerKey, episodeKey] = await Promise.all([
-        p.trailerKey ?? youtubeVideoId(`${p.title} ${p.year ?? ''} ${p.type === 'tv' ? 'drama' : 'movie'} official trailer`),
-        p.type === 'tv' && p.region === 'Pakistani' ? firstEpisode(p.title) : null,
+        firstPlayable(
+          () => p.trailerKey,
+          () => youtubeVideoId(`${p.title} ${p.year ?? ''} ${p.type === 'tv' ? 'drama' : 'movie'} official trailer`),
+        ),
+        p.type === 'tv' && p.region === 'Pakistani' ? firstPlayable(() => firstEpisode(p.title, p.networks?.[0])) : null,
       ]);
       return { ...p, trailerKey, episodeKey };
     }),

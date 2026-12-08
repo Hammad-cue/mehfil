@@ -1,11 +1,11 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Play, Tv, X } from 'lucide-react';
 import { load } from '../lib/storage.js';
 
-function Sheet({ dialog, title, id, onClose, children }) {
+function Sheet({ dialog, title, id, onClose, className = '', children }) {
   const close = () => dialog.current?.close();
   return (
-    <dialog ref={dialog} className="sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === dialog.current && close()}>
+    <dialog ref={dialog} className={`sheet ${className}`} aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === dialog.current && close()}>
       <div className="sheet-body">
         <div className="card-head">
           <h2 id={id} className="display display-sm">
@@ -29,9 +29,24 @@ export default function WatchActions({ pick, small = false }) {
   const [video, setVideo] = useState(null); // { key, label } while the player sheet is open
   const providers = pick.providers ?? [];
   const kinds = [...new Set(providers.map((p) => p.kind))];
+  const networks = pick.networks ?? [];
+  const pakistaniDrama = pick.type === 'tv' && pick.region === 'Pakistani';
 
   const mine = load('services', []);
   const isMine = (name) => mine.some((s) => s !== 'youtube' && name.toLowerCase().includes(s));
+
+  // Phones keep a fullscreen video upright; turn it sideways while it's fullscreen (Android; iPhones rotate on their own).
+  useEffect(() => {
+    if (!video) return undefined;
+    const onFullscreen = () => {
+      const o = window.screen?.orientation;
+      if (!o?.lock) return;
+      if (document.fullscreenElement) o.lock('landscape').catch(() => {});
+      else o.unlock?.();
+    };
+    document.addEventListener('fullscreenchange', onFullscreen);
+    return () => document.removeEventListener('fullscreenchange', onFullscreen);
+  }, [video]);
 
   const play = (key, label) => {
     setVideo({ key, label });
@@ -59,7 +74,7 @@ export default function WatchActions({ pick, small = false }) {
       </button>
 
       {(pick.trailerKey || pick.episodeKey) && (
-        <Sheet dialog={trailer} id={`${id}-trailer`} title={video ? `${pick.title} · ${video.label}` : pick.title} onClose={() => setVideo(null)}>
+        <Sheet dialog={trailer} className="video-sheet" id={`${id}-trailer`} title={video ? `${pick.title} · ${video.label}` : pick.title} onClose={() => setVideo(null)}>
           <div className="video-frame">
             {/* The iframe only exists while the sheet is open, so closing it stops the video. */}
             {video && (
@@ -110,9 +125,27 @@ export default function WatchActions({ pick, small = false }) {
             </section>
           ))
         ) : (
-          !pick.episodeKey && <p className="small">
-            No streaming service lists {pick.title} in Pakistan right now.
-          </p>
+          <>
+            {networks.length > 0 && (
+              <section className="where-group">
+                <h3 className="meta accent">Aired on</h3>
+                <div className="app-row">
+                  <Tv size={22} aria-hidden="true" />
+                  <span className="strong grow">{networks.join(' · ')}</span>
+                </div>
+              </section>
+            )}
+            {pakistaniDrama ? (
+              !pick.episodeKey && (
+                <p className="small">
+                  Streaming lists don’t cover Pakistani apps like ARY ZAP or Tamasha yet.
+                  {networks[0] && ` ${networks[0]}’s YouTube channel usually has every episode free.`}
+                </p>
+              )
+            ) : (
+              <p className="small">No streaming service lists {pick.title} in Pakistan right now.</p>
+            )}
+          </>
         )}
         <p className="fine-print">Streaming data from JustWatch via TMDB. {!mine.length && 'Tell Mehfil which apps you have under You, and their picks come first.'}</p>
       </Sheet>

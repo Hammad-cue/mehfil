@@ -87,6 +87,8 @@ export async function lookupTitle({ title, year, type }) {
         genres: (d.genres ?? []).map((g) => g.name).slice(0, 4),
         trailerKey: trailer?.key ?? null,
         providers,
+        // The channel or app it was made for (Hum TV, ARY Digital, ZEE5…): JustWatch has no Pakistani apps, so for dramas this is often all there is.
+        networks: (d.networks ?? []).map((n) => n.name).slice(0, 2),
         providersLink: prov?.link || null,
         tmdbUrl: `https://www.themoviedb.org/${mediaType}/${d.id}`,
         region: regionOf(

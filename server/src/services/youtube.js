@@ -34,12 +34,28 @@ export function parseResults(html) {
 async function search(query) {
   return cached(`yts:${normalize(query)}`, async () => {
     try {
-      return parseResults(await searchPage(query));
+      // About 1 in 6 pages comes in a layout parseResults can't read. Try once more, and never cache an empty list.
+      let videos = parseResults(await searchPage(query));
+      if (!videos.length) videos = parseResults(await searchPage(query));
+      return videos.length ? videos : null;
     } catch (err) {
       console.error(`[youtube] search failed for "${query}":`, err.message);
       return null;
     }
   });
+}
+
+/** False when a video is gone, private or blocked from playing on other sites. True when unsure (YouTube unreachable). */
+export async function embeddable(id) {
+  const ok = await cached(`embed:${id}`, async () => {
+    try {
+      const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`;
+      return (await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(5000) })).ok;
+    } catch {
+      return undefined; // not cached: ask again next time
+    }
+  });
+  return ok !== false;
 }
 
 /** The first video for a search, or null. Never throws. */
@@ -50,13 +66,22 @@ export async function youtubeVideoId(query) {
 // Pakistani channels that post their own dramas in full. Uploads from anyone else may be pirated.
 const OFFICIAL = ['ptv digital', 'ptv home', 'hum tv', 'ary digital', 'ary digital hd', 'ary zindagi', 'har pal geo', 'geo entertainment', 'green tv entertainment', 'express tv', 'tv one', 'hum sitaray', 'aaj entertainment'];
 
-/** Episode 1 of a Pakistani drama from the channel that aired it, or null. */
-export async function firstEpisode(title) {
-  const videos = (await search(`${title} episode 1`)) ?? [];
-  return (
-    videos.find(
-      (v) => OFFICIAL.includes(v.channel.toLowerCase()) && /\b(episode|ep)\.?\s*0?1\b/i.test(v.title) && v.seconds > 15 * 60,
-    )?.id ?? null
-  );
+const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** A full episode 1 of `title` from an official channel. The video must start with the drama's name, so "Humsafar" never matches "Mere Humsafar". */
+export const isEpisodeOne = (v, title) =>
+  OFFICIAL.includes(v.channel.toLowerCase()) &&
+  squash(v.title).startsWith(squash(title)) &&
+  /\b(episode|ep)\.?\s*0?1\b/i.test(v.title) &&
+  v.seconds > 15 * 60;
+
+/** Episode 1 of a Pakistani drama from the channel that aired it, or null. `network` (e.g. "Hum TV") makes the search far more reliable. */
+export async function firstEpisode(title, network) {
+  const queries = network ? [`${title} episode 1 ${network}`, `${title} episode 1`] : [`${title} episode 1`];
+  for (const q of queries) {
+    const hit = ((await search(q)) ?? []).find((v) => isEpisodeOne(v, title));
+    if (hit) return hit.id;
+  }
+  return null;
 }
 
