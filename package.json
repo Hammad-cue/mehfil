@@ -1,7 +1,7 @@
 {
   "name": "mehfil",
   "private": true,
-  "description": "Mood in — a film and a playlist out.",
+  "description": "Mood in — something to watch out.",
   "workspaces": [
     "client",
     "server"

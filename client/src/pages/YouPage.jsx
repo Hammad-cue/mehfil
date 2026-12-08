@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { Download, Eye, Flame, ThumbsDown, ThumbsUp, Upload, X } from 'lucide-react';
 import Segmented from '../components/Segmented.jsx';
 import ArchPoster from '../components/ArchPoster.jsx';
-import SongRow from '../components/SongRow.jsx';
 import { useMood } from '../context/MoodContext.jsx';
 import { backupText, profileOf, rate, restoreBackup, restoreTitle, toggleMuted, updateTitle, useLibrary } from '../lib/library.js';
 import { MOODS, SERVICES, moodById } from '../theme/moods.js';
@@ -50,7 +49,7 @@ function YourWeek({ history }) {
 function VibeDNA({ history }) {
   const total = history.length;
   if (!total) {
-    return <p className="fine-print">Pick a mood and open Watch or Listen. Your mood mix will show up here.</p>;
+    return <p className="fine-print">Pick a mood and open Watch. Your mood mix will show up here.</p>;
   }
   const rows = MOODS.map((m) => ({ ...m, n: history.filter((h) => h.mood === m.id).length }))
     .filter((m) => m.n > 0)
@@ -102,7 +101,7 @@ function YourApps() {
 function YourTaste() {
   const lib = useLibrary();
   const profile = profileOf({ ...lib, muted: [] });
-  const labels = [...profile.genres, ...profile.regions, ...profile.decades, ...profile.people, ...profile.artists];
+  const labels = [...profile.genres, ...profile.regions, ...profile.decades, ...profile.people];
   return (
     <section className="card surface" aria-labelledby="taste-head">
       <h2 id="taste-head" className="meta accent">
@@ -128,10 +127,10 @@ function YourTaste() {
               );
             })}
           </div>
-          <p className="fine-print">Learned from your ratings, watchlist and liked songs. Tap one that's wrong and picks stop using it.</p>
+          <p className="fine-print">Learned from your ratings, watchlist and what you've watched. Tap one that's wrong and picks stop using it.</p>
         </>
       ) : (
-        <p className="fine-print">Rate a few picks, mark what you've seen or like some songs, and Mehfil starts learning your taste.</p>
+        <p className="fine-print">Rate a few picks or mark what you've seen, and Mehfil starts learning your taste.</p>
       )}
     </section>
   );
@@ -140,10 +139,9 @@ function YourTaste() {
 const TABS = [
   { id: 'watchlist', label: 'Watchlist' },
   { id: 'watched', label: 'Watched' },
-  { id: 'songs', label: 'Songs' },
 ];
 
-/** Watchlist, watched (with ratings) and liked songs. */
+/** Watchlist and watched (with ratings). */
 function YourLibrary() {
   const lib = useLibrary();
   const [tab, setTab] = useState('watchlist');
@@ -151,13 +149,11 @@ function YourLibrary() {
   const lists = {
     watchlist: titles.filter((t) => t.status === 'watchlist'),
     watched: titles.filter((t) => t.status === 'watched'),
-    songs: Object.values(lib.songs).sort((a, b) => b.at - a.at),
   };
   const items = lists[tab];
   const empty = {
     watchlist: 'Tap the heart on a film or drama to add it here.',
     watched: 'Tap “Seen it” on a pick. Mehfil won’t suggest it again.',
-    songs: 'Tap the heart on a song to keep it here.',
   };
 
   return (
@@ -169,14 +165,7 @@ function YourLibrary() {
         <Segmented label="Library" options={TABS.map((t) => ({ ...t, label: `${t.label} ${lists[t.id].length}` }))} value={tab} onChange={setTab} />
       </div>
       {items.length === 0 && <p className="fine-print">{empty[tab]}</p>}
-      {tab === 'songs' && items.length > 0 && (
-        <ul className="song-list">
-          {items.map((s) => (
-            <SongRow key={`${s.title}|${s.artist}`} song={{ ...s, id: s.id ?? `${s.title}|${s.artist}` }} list={items} />
-          ))}
-        </ul>
-      )}
-      {tab !== 'songs' && items.length > 0 && (
+      {items.length > 0 && (
         <div className="more-grid">
           {items.map((t) => (
             <div key={t.title} className="more-item saved-item">

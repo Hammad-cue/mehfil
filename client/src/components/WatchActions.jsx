@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Check, Play, Tv, X } from 'lucide-react';
 import { load } from '../lib/storage.js';
-import { usePlayer } from '../context/PlayerContext.jsx';
 
 function Sheet({ dialog, title, id, onClose, children }) {
   const close = () => dialog.current?.close();
@@ -28,7 +27,6 @@ export default function WatchActions({ pick, small = false }) {
   const where = useRef(null);
   const id = useId();
   const [video, setVideo] = useState(null); // { key, label } while the player sheet is open
-  const { track, playing, toggle } = usePlayer();
   const providers = pick.providers ?? [];
   const kinds = [...new Set(providers.map((p) => p.kind))];
 
@@ -36,7 +34,6 @@ export default function WatchActions({ pick, small = false }) {
   const isMine = (name) => mine.some((s) => s !== 'youtube' && name.toLowerCase().includes(s));
 
   const play = (key, label) => {
-    if (playing) toggle(track); // don't play a song preview over the video
     setVideo({ key, label });
     trailer.current?.showModal();
   };

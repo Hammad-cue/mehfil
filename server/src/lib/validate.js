@@ -1,4 +1,4 @@
-import { MOOD_IDS, WATCH_KINDS, REGIONS, LANGUAGES, SERVICES } from '../config/moods.js';
+import { MOOD_IDS, WATCH_KINDS, REGIONS, SERVICES } from '../config/moods.js';
 
 export class BadRequest extends Error {}
 
@@ -32,7 +32,6 @@ function profile(value = {}) {
     genres: cleanList(p.genres, 4),
     decades: cleanList(p.decades, 2, 6),
     people: cleanList(p.people, 3),
-    artists: cleanList(p.artists, 4),
   };
 }
 
@@ -76,23 +75,3 @@ export function parseWatch(body = {}) {
   return { ...parseMoodInput(body), kind, regions: pickList(body.regions, REGIONS, REGIONS), services: pickList(body.services, SERVICES, []), count: body.count === 8 ? 8 : 4 };
 }
 
-export function parseListen(body = {}) {
-  return { ...parseMoodInput(body), languages: pickList(body.languages, LANGUAGES, LANGUAGES) };
-}
-
-export function parseJourney(body = {}) {
-  const from = mood(body.from, 'from');
-  const to = mood(body.to, 'to');
-  if (from === to) throw new BadRequest('from and to must be different moods');
-  return { from, to, languages: pickList(body.languages, LANGUAGES, LANGUAGES), ...context(body) };
-}
-
-export function parsePlaylist(body = {}) {
-  if (!Array.isArray(body.songs) || !body.songs.length) throw new BadRequest('songs must be a non-empty list');
-  const songs = body.songs
-    .slice(0, 30)
-    .map((s) => ({ title: cleanText(s?.title, 120), artist: cleanText(s?.artist, 120) }))
-    .filter((s) => s.title);
-  if (!songs.length) throw new BadRequest('songs need a title');
-  return { songs };
-}

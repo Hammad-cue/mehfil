@@ -47,7 +47,7 @@ export function MoodProvider({ children }) {
     touched();
   }, []);
 
-  /** Log the mood when the user actually goes to Watch or Listen. */
+  /** Log the mood when the user actually goes to Watch or Swipe. */
   const commitMood = useCallback(() => {
     save('moodAt', Date.now());
     setHistory((h) => {

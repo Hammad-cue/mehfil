@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Film, Moon, Music } from 'lucide-react';
+import { ArrowRight, Bookmark, Layers, Moon } from 'lucide-react';
 import MoodPad from '../components/MoodPad.jsx';
 import { useMood } from '../context/MoodContext.jsx';
 import { MOODS } from '../theme/moods.js';
@@ -8,10 +8,10 @@ export default function MoodPage() {
   const { mood, setMood, text, setText, commitMood, note } = useMood();
   const navigate = useNavigate();
 
-  const goTonight = (e) => {
+  const goWatch = (e) => {
     e.preventDefault();
     commitMood();
-    navigate('/tonight');
+    navigate('/watch');
   };
 
   return (
@@ -59,7 +59,7 @@ export default function MoodPage() {
         ))}
       </div>
 
-      <form className="field" onSubmit={goTonight}>
+      <form className="field" onSubmit={goWatch}>
         <label htmlFor="vibe" className="meta">
           Or say it in your words
         </label>
@@ -77,21 +77,21 @@ export default function MoodPage() {
       </form>
 
       <div className="go-stack">
-        <Link to="/tonight" className="big-btn tonight-btn" onClick={commitMood}>
+        <Link to="/watch" className="big-btn tonight-btn" onClick={commitMood}>
           <span>
-            Tonight's mehfil
-            <span className="tonight-sub">A film and a playlist</span>
+            Find tonight's watch
+            <span className="tonight-sub">A film, drama or series for this mood</span>
           </span>
           <ArrowRight size={22} aria-hidden="true" />
         </Link>
         <div className="go-grid">
-          <Link to="/watch" className="go-card surface" onClick={commitMood}>
-            <Film size={20} strokeWidth={1.8} aria-hidden="true" />
-            <span className="display display-sm">Watch</span>
+          <Link to="/swipe" className="go-card surface" onClick={commitMood}>
+            <Layers size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span className="display display-sm">Swipe</span>
           </Link>
-          <Link to="/listen" className="go-card surface" onClick={commitMood}>
-            <Music size={20} strokeWidth={1.8} aria-hidden="true" />
-            <span className="display display-sm">Listen</span>
+          <Link to="/you" className="go-card surface">
+            <Bookmark size={20} strokeWidth={1.8} aria-hidden="true" />
+            <span className="display display-sm">Watchlist</span>
           </Link>
         </div>
       </div>

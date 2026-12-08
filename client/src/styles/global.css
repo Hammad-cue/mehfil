@@ -60,7 +60,6 @@ h1, h2, p { margin: 0; }
   max-width: 480px; margin: 0 auto;
   padding: calc(20px + env(safe-area-inset-top)) 22px calc(var(--nav-h) + 56px + env(safe-area-inset-bottom));
 }
-body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) {
   .app { max-width: 540px; padding-top: 40px; }
 }
@@ -105,8 +104,6 @@ body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(sa
 .icon-btn.ghost { opacity: 0.8; }
 .icon-btn.ghost:hover, .icon-btn.ghost.is-on { opacity: 1; }
 .icon-btn.is-on { color: var(--accent); }
-.icon-btn.play { background: rgba(255, 255, 255, 0.14); }
-.icon-btn.play.is-on { background: var(--ink); color: var(--deep); }
 
 .pill-btn {
   height: 44px; padding: 0 18px; border-radius: 999px;
@@ -185,7 +182,6 @@ body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(sa
 .rate { display: flex; align-items: center; gap: 2px; }
 .rate .small { margin: 0 4px 0 0; }
 .rate .icon-btn { width: 40px; height: 40px; }
-.export-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 
 .error-box { border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 
@@ -277,37 +273,9 @@ body:has(.now-playing) .app { padding-bottom: calc(var(--nav-h) + 132px + env(sa
 .film-text .btn-row .pill-btn { flex: 0 0 auto; }
 .span-all { grid-column: 1 / -1; }
 
-/* ───────── Songs ───────── */
-.song-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.song-row { display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px; border-radius: 18px; transition: background 0.2s ease; }
-.song-row:hover { background: rgba(255, 255, 255, 0.06); }
-.song-row.is-current { background: rgba(255, 255, 255, 0.12); }
-.song-num { width: 22px; font-family: var(--font-display); font-size: 16px; color: var(--accent); }
-.song-art {
-  position: relative; width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; overflow: hidden;
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
-  background: linear-gradient(135deg, var(--accent), var(--deep));
-  display: flex; align-items: flex-end; padding: 5px;
-  font-family: var(--font-display); font-size: 14px; color: var(--ink);
-}
-.song-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* No preview: an outlined link out, so it doesn't look like a play button. */
-a.icon-btn.play { background: transparent; border-color: var(--line); opacity: 0.75; }
-.song-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.song-title, .song-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.song-title { font-weight: 700; font-size: 15px; }
-.song-artist { font-size: 13px; color: var(--soft); }
-.song-tag { font-family: var(--font-meta); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-
-.journey-card { min-height: 70px; border-radius: 22px; padding: 0 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; }
-
-.skeleton-row { pointer-events: none; }
 .shimmer { background: rgba(255, 255, 255, 0.12); animation: pulse 1.4s ease-in-out infinite; }
-.line { height: 12px; border-radius: 6px; }
-.line.short { width: 40%; height: 10px; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 
-/* ───────── Journey ───────── */
 .picker { display: flex; flex-direction: column; gap: 8px; }
 .curve { width: 100%; height: auto; color: var(--ink); margin-top: 4px; }
 
@@ -325,25 +293,7 @@ a.icon-btn.play { background: transparent; border-color: var(--line); opacity: 0
 .week-more { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: var(--deep); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .page-you section > .fine-print { padding: 18px; border: 1px dashed var(--line); border-radius: 20px; text-align: center; }
 
-/* ───────── Now playing + nav ───────── */
-.now-playing {
-  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
-  width: min(452px, calc(100% - 28px)); height: 62px; padding: 0 6px 0 10px;
-  border-radius: 22px; overflow: hidden;
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(18, 10, 40, 0.94); border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.np-art { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; overflow: hidden; background: linear-gradient(135deg, var(--accent), var(--bg)); }
-.np-art img { width: 100%; height: 100%; object-fit: cover; }
-.np-text { flex: 1; min-width: 0; }
-.np-title, .np-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.np-title { font-weight: 700; font-size: 14px; }
-.np-sub { font-size: 12px; color: var(--soft); }
-.now-playing .icon-btn { width: 36px; height: 36px; }
-.now-playing .pill-btn.small { height: 32px; padding: 0 10px; font-size: 12px; }
-.np-progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width 0.25s linear; }
-
+/* ───────── Nav ───────── */
 .bottom-nav {
   position: fixed; z-index: 6; left: 50%; transform: translateX(-50%);
   bottom: calc(16px + env(safe-area-inset-bottom));

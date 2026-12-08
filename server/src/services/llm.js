@@ -41,7 +41,7 @@ export async function askJSON(system, user, { temperature = 0.85 } = {}) {
         ],
         response_format: { type: 'json_object' },
         temperature,
-        // gpt-oss defaults to high effort (~20s). Medium takes ~3-6s; low takes ~1s but invents about half the songs.
+        // gpt-oss defaults to high effort (~20s). Medium takes ~3-6s; low takes ~1s but invents about half the titles.
         // The 20b backup only returns valid JSON at low effort.
         ...(model.startsWith('openai/gpt-oss') && { reasoning_effort: model.endsWith('20b') ? 'low' : 'medium' }),
       });

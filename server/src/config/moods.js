@@ -17,6 +17,5 @@ export const WATCH_KINDS = {
 };
 
 export const REGIONS = ['Pakistani', 'Bollywood', 'Hollywood', 'World'];
-export const LANGUAGES = ['Urdu', 'Punjabi', 'English'];
 // Lowercase pieces of TMDB provider names ("Netflix basic with Ads" matches "netflix").
 export const SERVICES = ['netflix', 'prime video', 'zee5', 'hbo max', 'mubi', 'apple tv', 'youtube'];

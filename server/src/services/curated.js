@@ -2,7 +2,6 @@
 // type: movie | tv   kind: film | drama | series
 
 const W = (title, year, type, kind, region, reason) => ({ title, year, type, kind, region, reason });
-const S = (title, artist, language) => ({ title, artist, language });
 
 export const CURATED_WATCH = {
   romantic: [
@@ -74,61 +73,6 @@ export const CURATED_WATCH = {
   ],
 };
 
-export const CURATED_SONGS = {
-  romantic: [
-    S('Afreen Afreen', 'Rahat Fateh Ali Khan, Momina Mustehsan', 'Urdu'),
-    S('Aisay Kaisay', 'Hasan Raheem', 'Urdu'),
-    S('Pasoori', 'Ali Sethi, Shae Gill', 'Punjabi'),
-    S('Jhol', 'Maanu, Annural Khalid', 'Urdu'),
-    S('Sajni', 'Jal', 'Urdu'),
-    S('Lover', 'Diljit Dosanjh', 'Punjabi'),
-    S('Tum Se Hi', 'Mohit Chauhan', 'Urdu'),
-    S('Excuses', 'AP Dhillon, Gurinder Gill', 'Punjabi'),
-    S('Perfect', 'Ed Sheeran', 'English'),
-    S('Raataan Lambiyan', 'Jubin Nautiyal, Asees Kaur', 'Urdu'),
-  ],
-  heartbreak: [
-    S('Woh Humsafar Tha', 'Quratulain Balouch', 'Urdu'),
-    S('Ranjish Hi Sahi', 'Mehdi Hassan', 'Urdu'),
-    S('Aadat', 'Jal', 'Urdu'),
-    S('Main Tenu Samjhawan Ki', 'Rahat Fateh Ali Khan', 'Punjabi'),
-    S('Channa Mereya', 'Arijit Singh', 'Urdu'),
-    S('Bewafa', 'Imran Khan', 'Punjabi'),
-    S('Someone Like You', 'Adele', 'English'),
-    S('Agar Tum Saath Ho', 'Arijit Singh, Alka Yagnik', 'Urdu'),
-  ],
-  hype: [
-    S('Peechay Hutt', 'Hasan Raheem, Talal Qureshi, Justin Bibis', 'Urdu'),
-    S('Gumaan', 'Young Stunners', 'Urdu'),
-    S('Burger-e-Karachi', 'Young Stunners', 'Urdu'),
-    S('Billo De Ghar', 'Abrar-ul-Haq', 'Punjabi'),
-    S('Brown Munde', 'AP Dhillon, Gurinder Gill, Shinda Kahlon', 'Punjabi'),
-    S('Dil Dil Pakistan', 'Vital Signs', 'Urdu'),
-    S('Lose Yourself', 'Eminem', 'English'),
-    S('Mundian To Bach Ke', 'Panjabi MC', 'Punjabi'),
-  ],
-  chill: [
-    S('Kahani Suno 2.0', 'Kaifi Khalil', 'Urdu'),
-    S('Jhol', 'Maanu, Annural Khalid', 'Urdu'),
-    S('Faasle', 'Kaavish, Quratulain Balouch', 'Urdu'),
-    S('Khamaj', 'Fuzon', 'Urdu'),
-    S('Tu Jhoom', 'Abida Parveen, Naseebo Lal', 'Punjabi'),
-    S('Ilahi', 'Arijit Singh', 'Urdu'),
-    S('Riptide', 'Vance Joy', 'English'),
-    S('Sajni', 'Jal', 'Urdu'),
-  ],
-  nostalgic: [
-    S('Hawa Hawa', 'Hassan Jahangir', 'Urdu'),
-    S('Disco Deewane', 'Nazia Hassan', 'Urdu'),
-    S('Sayonee', 'Junoon', 'Urdu'),
-    S('Dil Dil Pakistan', 'Vital Signs', 'Urdu'),
-    S('Pal', 'KK', 'Urdu'),
-    S('Mundian To Bach Ke', 'Panjabi MC', 'Punjabi'),
-    S('Ranjish Hi Sahi', 'Mehdi Hassan', 'Urdu'),
-    S('Summer of \'69', 'Bryan Adams', 'English'),
-  ],
-};
-
 const shuffle = (arr) => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -150,18 +94,3 @@ export function curatedWatch({ mood, kind, regions, exclude = [] }) {
   return ordered.slice(0, 4);
 }
 
-export function curatedSongs({ mood, languages, exclude = [], limit = 10 }) {
-  const seen = new Set(exclude.map(titleKey));
-  const pool = (CURATED_SONGS[mood] ?? []).filter((s) => languages.includes(s.language));
-  const fresh = pool.filter((s) => !seen.has(titleKey(s.title)));
-  return [...shuffle(fresh), ...pool.filter((s) => seen.has(titleKey(s.title)))].slice(0, limit);
-}
-
-export const JOURNEY_STEPS = ['Feel it', 'Sit with it', 'Reflect', 'Lift', 'Open up', 'Arrive'];
-
-export function curatedJourney({ from, to, languages }) {
-  const start = curatedSongs({ mood: from, languages, limit: 3 });
-  const used = new Set(start.map((s) => titleKey(s.title)));
-  const end = curatedSongs({ mood: to, languages, limit: 6 }).filter((s) => !used.has(titleKey(s.title))).slice(0, 3);
-  return [...start, ...end].map((s, i) => ({ ...s, step: JOURNEY_STEPS[i] ?? 'Arrive' }));
-}

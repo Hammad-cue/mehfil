@@ -48,10 +48,10 @@ function archPath(ctx, x, y, w, h) {
 }
 
 /**
- * @param {{ mood: object, text?: string, pick?: object, playlistTitle?: string, songs?: object[] }} card
+ * @param {{ mood: object, text?: string, pick?: object }} card
  * @returns {Promise<Blob>}
  */
-export async function drawShareCard({ mood, text, pick, playlistTitle, songs = [] }) {
+export async function drawShareCard({ mood, text, pick }) {
   await Promise.all(['400 100px Anton', '500 40px Oswald', '600 40px "DM Sans"', '400 40px "DM Sans"'].map((f) => document.fonts.load(f)));
   const poster = await loadImage(pick?.poster);
 
@@ -136,19 +136,6 @@ export async function drawShareCard({ mood, text, pick, playlistTitle, songs = [
     const bits = [pick.type === 'tv' ? 'DRAMA' : 'FILM', pick.year, pick.region?.toUpperCase()].filter(Boolean);
     ctx.fillText(bits.join('  ·  '), W / 2, y + 4);
     y += 40;
-  }
-
-  if (songs.length) {
-    y += 70;
-    ctx.fillStyle = mood.accent;
-    ctx.font = '500 34px Oswald';
-    ctx.fillText((playlistTitle ? `PLAYLIST · ${playlistTitle}` : 'ON THE PLAYLIST').toUpperCase(), W / 2, y);
-    ctx.font = '600 40px "DM Sans"';
-    ctx.fillStyle = mood.ink;
-    for (const s of songs.slice(0, pick ? 3 : 8)) {
-      y += 62;
-      ctx.fillText(wrap(ctx, `${s.title} — ${s.artist}`, W - 200, 1)[0], W / 2, y);
-    }
   }
 
   ctx.fillStyle = mood.soft;

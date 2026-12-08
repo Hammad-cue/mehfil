@@ -3,15 +3,15 @@ import { Share2 } from 'lucide-react';
 import { useMood } from '../context/MoodContext.jsx';
 import { drawShareCard, shareImage } from '../lib/shareCard.js';
 
-/** Makes a story-sized image of the mood and picks, then opens the share sheet. */
-export default function ShareButton({ pick, songs, playlistTitle, className = 'text-btn' }) {
+/** Makes a story-sized image of the mood and the pick, then opens the share sheet. */
+export default function ShareButton({ pick, className = 'text-btn' }) {
   const { mood, text } = useMood();
   const [state, setState] = useState(null);
 
   const share = async () => {
     setState('busy');
     try {
-      const blob = await drawShareCard({ mood, text: text.trim(), pick, songs, playlistTitle });
+      const blob = await drawShareCard({ mood, text: text.trim(), pick });
       const result = await shareImage(blob, `My ${mood.label.toLowerCase()} mehfil`);
       setState(result === 'downloaded' ? 'saved' : null);
     } catch {

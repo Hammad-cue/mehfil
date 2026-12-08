@@ -1,32 +1,25 @@
 // Everything Mehfil knows about the listener's taste, kept on this device:
-// films and dramas with a status (watchlist / watched) and a 👍/👎, and liked songs.
+// films and dramas with a status (watchlist / watched) and a 👍/👎.
 import { useSyncExternalStore } from 'react';
 import { load, save } from './storage.js';
 
 const KEY = 'library';
 const MAX_TITLES = 1500;
-const MAX_SONGS = 500;
 
 export const titleKey = (item) => (typeof item === 'string' ? item : item.title).trim().toLowerCase();
-export const songKey = (s) => `${s.title}|${s.artist}`.toLowerCase();
 
 // Only what the library needs; picks carry much more (reason, providers…).
 const titleFields = ({ title, year, type, region, poster, tmdbId, genres, cast }) => ({ title, year, type, region, poster, tmdbId, genres, cast });
-const songFields = ({ id, title, artist, artwork, previewUrl, appleMusicUrl, youtubeUrl, spotifyUrl, language }) => ({
-  id, title, artist, artwork, previewUrl, appleMusicUrl, youtubeUrl, spotifyUrl, language,
-});
 
 /** One-time move from the old separate "saved" and "ratings" lists. */
-export function migrate(saved = { watch: [], songs: [] }, ratings = []) {
+export function migrate(saved = { watch: [] }, ratings = []) {
   const titles = {};
-  const songs = {};
   for (const w of saved.watch ?? []) titles[titleKey(w)] = { ...titleFields(w), status: 'watchlist', rating: 0, at: w.savedAt ?? Date.now() };
   for (const r of ratings) {
     const k = titleKey(r.title);
     titles[k] = { ...(titles[k] ?? { title: r.title, status: null }), rating: r.vote, at: r.at ?? Date.now() };
   }
-  for (const s of saved.songs ?? []) songs[songKey(s)] = { ...songFields(s), rating: 1, at: s.savedAt ?? Date.now() };
-  return { titles, songs, muted: [] };
+  return { titles, muted: [] };
 }
 
 let state = load(KEY, null);
@@ -61,7 +54,6 @@ export const useLibrary = () =>
 const newestFirst = (map, max) => Object.fromEntries(Object.entries(map).sort(([, a], [, b]) => b.at - a.at).slice(0, max));
 
 export const titleOf = (item) => state.titles[titleKey(item)];
-export const songOf = (song) => state.songs[songKey(song)];
 export const ratingOf = (item) => titleOf(item)?.rating ?? 0;
 /** Not watched and not turned down: still worth showing. */
 export const stillOpen = (item) => ratingOf(item) >= 0 && titleOf(item)?.status !== 'watched';
@@ -88,14 +80,6 @@ export function restoreTitle(item, before) {
 export const rate = (item, vote) => updateTitle(item, { rating: vote });
 export const toggleWatchlist = (item) => updateTitle(item, { status: titleOf(item)?.status === 'watchlist' ? null : 'watchlist' });
 
-export function toggleSongLike(song) {
-  const songs = { ...state.songs };
-  const k = songKey(song);
-  if (songs[k]) delete songs[k];
-  else songs[k] = { ...songFields(song), rating: 1, at: Date.now() };
-  commit({ ...state, songs: newestFirst(songs, MAX_SONGS) });
-}
-
 export function toggleMuted(label) {
   const muted = state.muted.includes(label) ? state.muted.filter((m) => m !== label) : [...state.muted, label];
   commit({ ...state, muted });
@@ -116,9 +100,9 @@ function top(counts, n, muted) {
     .map(([label]) => label);
 }
 
-/** "Mehfil thinks you like…": the regions, genres, decades, people and singers that keep coming up. */
-export function profileOf({ titles, songs, muted = [] }) {
-  const tally = { regions: {}, genres: {}, decades: {}, people: {}, artists: {} };
+/** "Mehfil thinks you like…": the regions, genres, decades and actors that keep coming up. */
+export function profileOf({ titles, muted = [] }) {
+  const tally = { regions: {}, genres: {}, decades: {}, people: {} };
   const add = (bucket, label, w) => {
     if (label) tally[bucket][label] = (tally[bucket][label] ?? 0) + w;
   };
@@ -130,30 +114,24 @@ export function profileOf({ titles, songs, muted = [] }) {
     for (const g of t.genres ?? []) add('genres', g, w);
     for (const c of t.cast ?? []) add('people', c, w);
   }
-  for (const s of Object.values(songs)) for (const a of s.artist.split(/,|&/)) add('artists', a.trim(), s.rating);
-  // A person needs two titles (one 👍 alone weighs 2), a singer two liked songs, before it counts as a pattern.
+  // An actor needs two titles (one 👍 alone weighs 2) before it counts as a pattern.
   const atLeast = (bucket, min) => Object.fromEntries(Object.entries(tally[bucket]).filter(([, w]) => w >= min));
   return {
     regions: top(tally.regions, 2, muted),
     genres: top(tally.genres, 4, muted),
     decades: top(tally.decades, 2, muted),
     people: top(atLeast('people', 3), 3, muted),
-    artists: top(atLeast('artists', 2), 4, muted),
   };
 }
 
 /** Sent with every request: recent likes and dislikes, the taste profile, and what not to suggest again. */
 export function tasteForRequest() {
   const titles = Object.values(state.titles).sort((a, b) => b.at - a.at);
-  const songs = Object.values(state.songs).sort((a, b) => b.at - a.at);
-  const liked = [
-    ...titles.filter((t) => t.rating > 0).slice(0, 8).map((t) => t.title),
-    ...songs.slice(0, 6).map((s) => `${s.title} by ${s.artist}`),
-  ];
+  const liked = titles.filter((t) => t.rating > 0).slice(0, 12).map((t) => t.title);
   const disliked = titles.filter((t) => t.rating < 0).slice(0, 10).map((t) => t.title);
   const watched = titles.filter((t) => t.status === 'watched');
   return {
-    liked: liked.slice(0, 12),
+    liked,
     disliked,
     profile: profileOf(state),
     watched: watched.slice(0, 30).map((t) => t.title), // for the AI, so it doesn't waste picks

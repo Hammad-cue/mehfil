@@ -3,27 +3,22 @@ export const MOODS = [
   {
     id: 'romantic', label: 'Romantic', x: 0.72, y: 0.4,
     bg: '#B8135F', deep: '#2B1A66', accent: '#5CE1E6', ink: '#FFF1F7', soft: '#E9DDF7',
-    listenTitle: ['Late night', 'romance'],
   },
   {
     id: 'heartbreak', label: 'Heartbreak', x: 0.18, y: 0.26,
     bg: '#26306B', deep: '#0F1433', accent: '#9FB4FF', ink: '#EEF0FF', soft: '#CBD3F5',
-    listenTitle: ['Songs for', 'the ache'],
   },
   {
     id: 'hype', label: 'Hype', x: 0.82, y: 0.84,
     bg: '#C93A0C', deep: '#3A0A0E', accent: '#FFE14D', ink: '#FFF6EC', soft: '#FFE2CF',
-    listenTitle: ['Turn it', 'up'],
   },
   {
     id: 'chill', label: 'Chill', x: 0.62, y: 0.18,
     bg: '#0E7C77', deep: '#06302E', accent: '#B8FFDF', ink: '#EFFFFB', soft: '#CFF2EA',
-    listenTitle: ['Slow', 'evenings'],
   },
   {
     id: 'nostalgic', label: 'Nostalgic', x: 0.36, y: 0.42,
     bg: '#9A5B2A', deep: '#3A2010', accent: '#FFD7A0', ink: '#FFF5E8', soft: '#F4E0CB',
-    listenTitle: ['Back in', 'the day'],
   },
 ];
 
@@ -44,7 +39,6 @@ export function nearestMood(x, y) {
 }
 
 export const REGIONS = ['Pakistani', 'Bollywood', 'Hollywood', 'World'];
-export const LANGUAGES = ['Urdu', 'Punjabi', 'English'];
 // Ids match the server's SERVICES: a lowercase piece of TMDB's provider name.
 export const SERVICES = [
   { id: 'netflix', label: 'Netflix' },
